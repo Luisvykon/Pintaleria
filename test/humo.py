@@ -44,6 +44,7 @@ def ink(c, n):
     k = sum(1 for y in range(c[1]-110, c[1]+110, 3) for x in range(c[0]-40, c[0]+40, 4) if min(raw[hd+(y*w+x)*4:hd+(y*w+x)*4+3]) < 235)
     step(f'{n} deja trazo ({k})', k > 8)
 
+sh('settings put global hide_error_dialogs 1'); sh('am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS')
 sh('settings put secure immersive_mode_confirmations confirmed')
 sh('settings put system accelerometer_rotation 0'); sh('settings put system user_rotation 0')
 say(adb('install', '-r', 'app/build/outputs/apk/debug/app-debug.apk').strip())
