@@ -1,0 +1,11 @@
+name: Firma
+on: { push: { branches: [firma] } }
+jobs:
+  v:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          B=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          $B/zipalign -c -v 4 Pintaleria.apk | tail -1
+          $B/apksigner verify --verbose --print-certs --min-sdk-version 29 Pintaleria.apk
