@@ -38,6 +38,12 @@ def wave(v, u0=.2, u1=.8, amp=.05):
     import math
     return [P(u0 + (u1-u0)*i/14, v + amp*math.sin(i*.9)) for i in range(15)]
 
+def ink(c, n):
+    # debe haber color cerca del punto medio del trazo
+    raw = adb('exec-out', 'screencap', binary=True); w = int.from_bytes(raw[:4], 'little'); hd = len(raw) - w*int.from_bytes(raw[4:8], 'little')*4
+    k = sum(1 for y in range(c[1]-110, c[1]+110, 3) for x in range(c[0]-40, c[0]+40, 4) if min(raw[hd+(y*w+x)*4:hd+(y*w+x)*4+3]) < 235)
+    step(f'{n} deja trazo ({k})', k > 8)
+
 sh('settings put secure immersive_mode_confirmations confirmed')
 sh('settings put system accelerometer_rotation 0'); sh('settings put system user_rotation 0')
 say(adb('install', '-r', 'app/build/outputs/apk/debug/app-debug.apk').strip())
@@ -56,7 +62,7 @@ for i, n in enumerate(names):
     tap('Color', 1)
     if i == 0: shot('color')
     tap('Color ' + swatch[i], .6)
-    pen(wave(.12 + i*.125))
+    pen(wave(.12 + i*.125)); ink(P(.5, .12 + i*.125), n)
 shot('trazos')
 step('sigue abierta tras dibujar', alive())
 tap('Deshacer'); tap('Deshacer'); shot('deshacer'); tap('Rehacer'); tap('Rehacer')

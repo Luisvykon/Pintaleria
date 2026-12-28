@@ -41,15 +41,10 @@ final class ColorPanel extends LinearLayout {
         this.prefs = prefs;
         setOrientation(VERTICAL);
         int g = Ui.dp(c, 12);
-        square = new Square(c);
-        addView(square, new LayoutParams(LayoutParams.MATCH_PARENT, Ui.dp(c, 190)));
-        hue = new Hue(c);
-        LayoutParams lp = new LayoutParams(LayoutParams.MATCH_PARENT, Ui.dp(c, 36));
-        lp.topMargin = g;
-        addView(hue, lp);
-
         hex = new EditText(c);
         hex.setSingleLine();
+        // si no, Android toma los trazos del S Pen como escritura a mano para este campo
+        if (android.os.Build.VERSION.SDK_INT >= 33) hex.setAutoHandwritingEnabled(false);
         hex.setTextColor(Ui.TEXT);
         hex.setTextSize(15);
         hex.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
@@ -66,8 +61,15 @@ final class ColorPanel extends LinearLayout {
             return false;
         });
         LayoutParams hp = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
-        hp.topMargin = g;
+        hp.bottomMargin = g;
         addView(hex, hp);
+        square = new Square(c);
+        addView(square, new LayoutParams(LayoutParams.MATCH_PARENT, Ui.dp(c, 190)));
+        hue = new Hue(c);
+        LayoutParams lp = new LayoutParams(LayoutParams.MATCH_PARENT, Ui.dp(c, 36));
+        lp.topMargin = g;
+        addView(hue, lp);
+
 
         addLabel("Paleta");
         GridLayout pal = new GridLayout(c);

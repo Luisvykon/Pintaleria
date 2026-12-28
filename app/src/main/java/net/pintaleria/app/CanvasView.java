@@ -81,6 +81,9 @@ final class CanvasView extends View {
         this.host = host;
         dp = getResources().getDisplayMetrics().density;
         setContentDescription("Lienzo de dibujo");
+        setFocusable(true);
+        setFocusableInTouchMode(true);
+        if (android.os.Build.VERSION.SDK_INT >= 33) setAutoHandwritingEnabled(false);
     }
 
     void setDoc(Doc d) {

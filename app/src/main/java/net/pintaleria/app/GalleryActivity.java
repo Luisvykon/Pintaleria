@@ -36,6 +36,7 @@ import java.util.List;
 /** Pantalla inicial: los dibujos guardados y las formas de empezar uno. */
 public final class GalleryActivity extends Activity {
     private static final int PICK_PHOTO = 3;
+    private static final java.util.Locale ES = new java.util.Locale("es", "MX");
     static final String[][] SHEETS = {{"mandala", "Mandala"}, {"mariposa", "Mariposa"}, {"flores", "Flores"},
             {"montanas", "Montañas"}, {"mar", "Fondo del mar"}, {"globos", "Globos"}};
 
@@ -111,7 +112,7 @@ public final class GalleryActivity extends Activity {
         for (int k = 0; k < items.size(); k++) {
             Item i = items.get(k);
             LinearLayout card = card(i.thumb, i.title,
-                    DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(new Date(i.when)), cell);
+                    DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, ES).format(new Date(i.when)), cell);
             card.setOnClickListener(v -> open(i.dir));
             card.setOnLongClickListener(v -> { itemMenu(v, i); return true; });
             GridLayout.LayoutParams p = new GridLayout.LayoutParams();
@@ -152,7 +153,7 @@ public final class GalleryActivity extends Activity {
     // ---------------------------------------------------------------- empezar un dibujo
 
     private String freshTitle(String base) {
-        return base + " " + DateFormat.getDateInstance(DateFormat.MEDIUM).format(new Date());
+        return base + " " + DateFormat.getDateInstance(DateFormat.MEDIUM, ES).format(new Date());
     }
 
     private void newMenu(View anchor) {

@@ -72,6 +72,7 @@ public final class EditorActivity extends Activity implements CanvasView.Host, L
         canvas.fingerDraws = prefs.getBoolean("dedo", true);
         setContentView(build());
         hideBars();
+        canvas.requestFocus();
         selectTool(CanvasView.Tool.BRUSH);
         showColor();
 
@@ -214,7 +215,7 @@ public final class EditorActivity extends Activity implements CanvasView.Host, L
         root.addView(mid, new LinearLayout.LayoutParams(-1, 0, 1));
         root.setOnApplyWindowInsetsListener((v, in) -> {
             if (android.os.Build.VERSION.SDK_INT >= 30) {
-                android.graphics.Insets b = in.getInsets(WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
+                android.graphics.Insets b = in.getInsets(WindowInsets.Type.displayCutout());
                 v.setPadding(b.left, b.top, b.right, b.bottom);
             }
             return in;
@@ -320,7 +321,14 @@ public final class EditorActivity extends Activity implements CanvasView.Host, L
             p.setVisibility(View.GONE);
         }
         layersBtn.setSelected(false);
+        releaseKeyboard();
         return any;
+    }
+
+    private void releaseKeyboard() {
+        canvas.requestFocus();
+        android.view.inputmethod.InputMethodManager k = getSystemService(android.view.inputmethod.InputMethodManager.class);
+        if (k != null) k.hideSoftInputFromWindow(canvas.getWindowToken(), 0);
     }
 
     private ImageButton tool(LinearLayout rail, CanvasView.Tool t, int icon, String label) {
@@ -386,6 +394,7 @@ public final class EditorActivity extends Activity implements CanvasView.Host, L
         if (brushPanel.getVisibility() == View.VISIBLE || colorPanel.getVisibility() == View.VISIBLE) {
             brushPanel.setVisibility(View.GONE);
             colorPanel.setVisibility(View.GONE);
+            releaseKeyboard();
         }
         if (prefs.contains("dedo")) return;
         // la primera vez que se usa el S Pen, la mano deja de pintar
