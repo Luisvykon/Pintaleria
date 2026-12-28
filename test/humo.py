@@ -62,7 +62,7 @@ for i, n in enumerate(names):
     tap('Color', 1)
     if i == 0: shot('color')
     tap('Color ' + swatch[i], .6)
-    pen(wave(.12 + i*.125)); ink(P(.5, .12 + i*.125), n)
+    pen(wave(.12 + i*.125, .35, .9)); ink(P(.625, .12 + i*.125), n)
 shot('trazos')
 step('sigue abierta tras dibujar', alive())
 tap('Deshacer'); tap('Deshacer'); shot('deshacer'); tap('Rehacer'); tap('Rehacer')

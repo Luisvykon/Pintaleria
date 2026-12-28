@@ -26,6 +26,7 @@ final class CanvasView extends View {
         void onColorPicked(int color);
         void onDocChanged();
         void onPenSeen();
+        void onCanvasTouched();
         void message(String text);
     }
 
@@ -275,6 +276,7 @@ final class CanvasView extends View {
                 gesture = gestureMoved = panning = blocked = false;
                 gestureFingers = 1;
                 gestureStart = e.getEventTime();
+                host.onCanvasTouched();
                 if (pen) host.onPenSeen();
                 if (ruler && grabRuler(e.getX(), e.getY())) return true;
                 if (!pen && !fingerDraws && tool != Tool.MOVE) {

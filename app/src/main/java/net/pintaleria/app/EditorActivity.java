@@ -390,12 +390,15 @@ public final class EditorActivity extends Activity implements CanvasView.Host, L
         canvas.invalidate();
     }
 
-    @Override public void onPenSeen() {
+    @Override public void onCanvasTouched() {
         if (brushPanel.getVisibility() == View.VISIBLE || colorPanel.getVisibility() == View.VISIBLE) {
             brushPanel.setVisibility(View.GONE);
             colorPanel.setVisibility(View.GONE);
             releaseKeyboard();
         }
+    }
+
+    @Override public void onPenSeen() {
         if (prefs.contains("dedo")) return;
         // la primera vez que se usa el S Pen, la mano deja de pintar
         canvas.fingerDraws = false;
