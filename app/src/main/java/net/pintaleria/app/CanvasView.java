@@ -771,7 +771,9 @@ final class CanvasView extends View {
             Bitmap next = Doc.blank(doc.w, doc.h);
             Canvas c = new Canvas(next);
             if (selMode != 0 && doc.selection != null) c.drawBitmap(doc.selection, 0, 0, null);
-            Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+            // orilla firme: con orilla suave quedaba una línea tenue al mover lo seleccionado
+            Paint p = new Paint();
+            p.setAntiAlias(false);
             p.setColor(Color.BLACK);
             if (selMode == 2) p.setBlendMode(BlendMode.DST_OUT);
             if (selShape == SEL_WAND) {

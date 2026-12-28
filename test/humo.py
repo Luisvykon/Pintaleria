@@ -23,8 +23,8 @@ def step(name, ok):
     say(('BIEN  ' if ok else 'FALLA ') + name)
     if not ok: fails += 1; shot('falla')
     return ok
-def tap(label, wait=1.2):
-    b = find(label)
+def tap(label, wait=1.2, exact=False):
+    b = next((q for t, d, q in nodes() if t == label), None) if exact else find(label)
     if not step('tocar «' + label + '»', b is not None): return False
     sh(f'input tap {(b[0]+b[2])//2} {(b[1]+b[3])//2}'); time.sleep(wait); return True
 def alive():
@@ -56,10 +56,11 @@ CB = cv(); say('lienzo ' + str(CB)); shot('editor')
 GROUPS = ['Básicos', 'Plumas', 'Lápices', 'Pinceles', 'Aerógrafos', 'Efectos', 'Tramas']
 def use(group, name, color=None):
     """Elige grupo y pincel en el panel, recorriendo las pestañas si hace falta."""
-    ns = nodes()
-    if not any(t == 'Pinceles' and d == '' for t, d, b in ns) or not any(t == 'Tamaño' or d.startswith('Tamaño') for t, d, b in ns): tap('Pincel', 1)
+    for _ in range(3):
+        if any(d.startswith('Pulso firme') or t in GROUPS and b[1] > 200 for t, d, b in nodes()): break
+        tap('Pincel', 1)
     for _ in range(5):
-        ns = [(t, b) for t, d, b in nodes() if t in GROUPS and b[1] > 300]
+        ns = [(t, b) for t, d, b in nodes() if t in GROUPS and b[1] > 200]
         hit = [b for t, b in ns if t == group and b[2]-b[0] > 60]
         if hit: break
         if not ns: break
@@ -102,7 +103,7 @@ tap('Seleccionar', .4); tap('Quitar selección', .5)
 tap('Capas', .8); tap('Agregar capa', .6); tap('Recortar a la de abajo', .5); shot('capas'); tap('Capas', .4)
 use('Tramas', 'Trama de puntos', '#FFD84D'); pen(wave(.4, .35, .95, .1)); shot('recorte')
 # texto y filtros
-tap('Texto', 1); sh('input text Pintaleria'); time.sleep(.6); shot('dialogo_texto'); tap('Agregar', 2); shot('texto'); tap('Listo', 1.5)
+tap('Texto', 1); sh('input text Pintaleria'); time.sleep(.6); shot('dialogo_texto'); tap('Agregar', 2, True); shot('texto'); tap('Listo', 1.5)
 tap('Filtros', 1); shot('filtros'); tap('Tono, saturación', 3); b = find('Tono, 50')
 if step('control del filtro', b is not None): sh(f'input tap {b[0] + (b[2]-b[0])*3//4} {b[3]-30}'); time.sleep(3); shot('filtro_vista'); tap('Aplicar', 3)
 step('sigue abierta tras filtrar', alive())

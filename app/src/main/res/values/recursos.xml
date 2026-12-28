@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">Pintaleria</string>
-    <color name="tinta">#1D2A44</color>
+    <color name="logo_fondo">#FAFAFC</color>
     <color name="panel">#1C1D20</color>
     <color name="acento">#FF6B4A</color>
     <style name="Tema" parent="@android:style/Theme.DeviceDefault.NoActionBar">

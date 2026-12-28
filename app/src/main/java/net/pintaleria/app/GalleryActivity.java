@@ -94,9 +94,19 @@ public final class GalleryActivity extends Activity {
 
     private void show(List<Item> items) {
         content.removeAllViews();
-        content.addView(Ui.title(this, "Pintaleria", 38));
+        LinearLayout logo = new LinearLayout(this);
+        logo.setGravity(Gravity.CENTER_VERTICAL);
+        logo.setContentDescription("Pintaleria");
+        ImageView cat = new ImageView(this), name = new ImageView(this);
+        cat.setImageResource(R.drawable.logo_gato);
+        name.setImageResource(R.drawable.logo_letras);
+        logo.addView(cat, new LinearLayout.LayoutParams(dp(168), dp(155)));
+        LinearLayout.LayoutParams np = new LinearLayout.LayoutParams(dp(271), dp(88));
+        np.leftMargin = dp(18);
+        logo.addView(name, np);
+        content.addView(logo);
         LinearLayout row = new LinearLayout(this);
-        row.setPadding(0, dp(18), 0, dp(26));
+        row.setPadding(0, dp(20), 0, dp(26));
         addButton(row, "Nuevo dibujo", true, this::newMenu);
         addButton(row, "Lámina para colorear", false, v -> pickSheet());
         addButton(row, "Empezar con una foto", false, v -> startActivityForResult(EditorActivity.photoIntent(), PICK_PHOTO));

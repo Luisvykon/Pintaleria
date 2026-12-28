@@ -139,15 +139,15 @@ public final class Gestos extends Instrumentation {
         check("la inclinación sombrea: " + up + " a " + lying + " px", lying > up * 2);
 
         runOnMainSync(() -> { cv.brush = all[1]; });
-        int x = (int) doc(w * .75f, 0)[0], before = ink(doc, x, 0, 700);
+        int x = (int) doc(w * .75f, 0)[0], before = ink(doc, x, 0, 480);
         pen(w * .75f, h * .1f, w * .75f, h * .3f, 1, 1, 0, MotionEvent.BUTTON_STYLUS_PRIMARY);
-        check("el botón del S Pen borra: " + before + " a " + ink(doc, x, 0, 700), ink(doc, x, 0, 700) < before / 2);
+        check("el botón del S Pen borra: " + before + " a " + ink(doc, x, 0, 480), ink(doc, x, 0, 480) < before / 2);
         shot("gestos_pluma");
 
         fingers(new float[][]{{w * .5f, h * .5f}, {w * .6f, h * .5f}}, new float[][]{{w * .5f, h * .5f}, {w * .6f, h * .5f}}, 2);
-        check("toque de dos dedos deshace", ink(doc, x, 0, 700) == before);
+        check("toque de dos dedos deshace", ink(doc, x, 0, 480) == before);
         fingers(new float[][]{{w * .5f, h * .5f}, {w * .6f, h * .5f}, {w * .7f, h * .5f}}, new float[][]{{w * .5f, h * .5f}, {w * .6f, h * .5f}, {w * .7f, h * .5f}}, 2);
-        check("toque de tres dedos rehace", ink(doc, x, 0, 700) < before / 2);
+        check("toque de tres dedos rehace", ink(doc, x, 0, 480) < before / 2);
 
         Matrix m = (Matrix) get(cv, "view");
         float s0 = m.mapRadius(1);

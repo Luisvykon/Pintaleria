@@ -432,20 +432,19 @@ public final class EditorActivity extends Activity implements CanvasView.Host, L
             if (done) prefs.edit().putFloat("pulso", v).apply();
         });
         steady.set(canvas.stabilizer);
-        box.addView(size);
-        box.addView(opacity);
-        box.addView(thin);
-        box.addView(steady);
         android.widget.HorizontalScrollView hs = new android.widget.HorizontalScrollView(this);
         hs.setHorizontalScrollBarEnabled(false);
         chips = new LinearLayout(this);
         hs.addView(chips);
         LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(-1, -2);
-        hp.topMargin = dp(10);
         box.addView(hs, hp);
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
         p.topMargin = dp(12);
         box.addView(brushList, p);
+        box.addView(size);
+        box.addView(opacity);
+        box.addView(thin);
+        box.addView(steady);
         return box;
     }
 
