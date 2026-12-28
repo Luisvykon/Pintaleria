@@ -1,13 +1,12 @@
 package net.pintaleria.app;
 
 import android.graphics.Bitmap;
-import android.graphics.BitmapShader;
+import android.graphics.BlendMode;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Rect;
 import android.graphics.RectF;
-import android.graphics.Shader;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -21,12 +20,14 @@ final class StrokeBuffer {
     private final List<Integer> used = new ArrayList<>();
     private final boolean[] isUsed;
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+    private final Paint plain = new Paint(Paint.FILTER_BITMAP_FLAG), grainPaint = new Paint(Paint.FILTER_BITMAP_FLAG);
     private final RectF r = new RectF();
     private final RectF bounds = new RectF();
     private Brush brush;
 
     StrokeBuffer(int w, int h) {
         this.w = w; this.h = h;
+        grainPaint.setBlendMode(BlendMode.DST_IN);
         cols = (w + T - 1) / T; rows = (h + T - 1) / T;
         tiles = new Bitmap[cols * rows];
         canvases = new Canvas[cols * rows];
@@ -36,10 +37,7 @@ final class StrokeBuffer {
     void begin(Brush b, int color) {
         clear();
         brush = b;
-        paint.setShader(null);
         paint.setColor(color | 0xff000000);
-        if (b.grain > 0) paint.setShader(new BitmapShader(Brush.grainTile(b.grain, color),
-                Shader.TileMode.REPEAT, Shader.TileMode.REPEAT));
     }
 
     void dab(float x, float y, float d, float alpha) {
@@ -70,6 +68,16 @@ final class StrokeBuffer {
     }
 
     void draw(Canvas c, Paint p) {
+        if (brush == null || brush.grain == 0) { tiles(c, p); return; }
+        // la textura queda fija al papel: es un mosaico del mismo tamaño que los del trazo
+        c.saveLayer(0, 0, w, h, p);
+        tiles(c, plain);
+        Bitmap g = Brush.grainTile(brush.grain);
+        for (int i : used) c.drawBitmap(g, (i % cols) * T, (i / cols) * T, grainPaint);
+        c.restore();
+    }
+
+    private void tiles(Canvas c, Paint p) {
         for (int i : used) c.drawBitmap(tiles[i], (i % cols) * T, (i / cols) * T, p);
     }
 

@@ -80,26 +80,23 @@ final class Brush {
         return argb.extractAlpha();
     }
 
-    /** Textura repetible de 256 px teñida con el color. */
-    static Bitmap grainTile(int grain, int color) {
+    /** Textura repetible de 256 px: su transparencia es la rugosidad del papel. */
+    static Bitmap grainTile(int grain) {
+        if (GRAIN[grain] != null) return GRAIN[grain];
         int n = 256;
-        float[] fine = GRAIN[grain];
-        if (fine == null) {
-            fine = new float[n * n];
-            float[] a = noise(n, grain == 1 ? 128 : 85, 5), b = noise(n, grain == 1 ? 64 : 32, 9);
-            for (int i = 0; i < fine.length; i++) {
-                float g = 0.65f * a[i] + 0.35f * b[i];
-                fine[i] = grain == 1 ? clamp((g - 0.30f) * 3.2f) : clamp((g - 0.42f) * 7f);
-            }
-            GRAIN[grain] = fine;
-        }
+        float[] a = noise(n, grain == 1 ? 128 : 85, 5), b = noise(n, grain == 1 ? 64 : 32, 9);
         int[] px = new int[n * n];
-        int rgb = color & 0xffffff;
-        for (int i = 0; i < px.length; i++) px[i] = (((int) (255 * fine[i])) << 24) | rgb;
-        return Bitmap.createBitmap(px, n, n, Bitmap.Config.ARGB_8888);
+        for (int i = 0; i < px.length; i++) {
+            float g = 0.65f * a[i] + 0.35f * b[i];
+            float v = grain == 1 ? 0.45f + 0.55f * clamp((g - 0.25f) * 2.6f) : clamp((g - 0.33f) * 5.5f);
+            px[i] = ((int) (255 * v)) << 24;
+        }
+        Bitmap t = Bitmap.createBitmap(px, n, n, Bitmap.Config.ARGB_8888);
+        t.setDensity(Bitmap.DENSITY_NONE);
+        return GRAIN[grain] = t;
     }
 
-    private static final float[][] GRAIN = new float[3][];
+    private static final Bitmap[] GRAIN = new Bitmap[3];
 
     /** Ruido suave que se repite sin costuras; cells es el número de celdas por lado. */
     private static float[] noise(int n, int cells, long seed) {
