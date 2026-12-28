@@ -28,7 +28,7 @@ final class LayersPanel extends LinearLayout {
     private Doc doc;
     private final LinearLayout list;
     private final SliderView opacity;
-    private final TextView mode;
+    private final TextView mode, clip, protect;
     private int alphaBefore = -1;
 
     LayersPanel(Context c, Host host) {
@@ -71,8 +71,16 @@ final class LayersPanel extends LinearLayout {
         mode = Ui.button(c, "", false, this::pickMode);
         LayoutParams mp = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
         mp.topMargin = Ui.dp(c, 6);
-        mp.bottomMargin = Ui.dp(c, 10);
         addView(mode, mp);
+        clip = Ui.button(c, "", false, v -> flag(true));
+        protect = Ui.button(c, "", false, v -> flag(false));
+        LayoutParams cp = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
+        cp.topMargin = Ui.dp(c, 6);
+        addView(clip, cp);
+        LayoutParams pp = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
+        pp.topMargin = Ui.dp(c, 6);
+        pp.bottomMargin = Ui.dp(c, 10);
+        addView(protect, pp);
 
         list = new LinearLayout(c);
         list.setOrientation(VERTICAL);
@@ -92,6 +100,24 @@ final class LayersPanel extends LinearLayout {
         ImageButton b = Ui.icon(getContext(), icon, label, l);
         b.setLayoutParams(new LayoutParams(0, Ui.dp(getContext(), 48), 1));
         return b;
+    }
+
+    private void flag(boolean isClip) {
+        if (isClip && doc.active == 0) { host.message("La capa de hasta abajo no tiene otra a la cual recortarse"); return; }
+        host.beforeChange();
+        final Layer l = doc.activeLayer();
+        final boolean v = isClip ? l.clip : l.alphaLock;
+        Runnable off = () -> { if (isClip) l.clip = v; else l.alphaLock = v; };
+        Runnable on = () -> { if (isClip) l.clip = !v; else l.alphaLock = !v; };
+        on.run();
+        doc.history.push(off, on, 16);
+        host.afterChange();
+        refresh();
+    }
+
+    private void mark(TextView v, String text, boolean on) {
+        v.setText(text + (on ? ": sí" : ": no"));
+        v.setTextColor(on ? Ui.ACCENT : Ui.TEXT);
     }
 
     private void pickMode(View anchor) {
@@ -120,6 +146,8 @@ final class LayersPanel extends LinearLayout {
         for (int i = doc.layers.size() - 1; i >= 0; i--) list.addView(row(i));
         list.addView(paperRow());
         opacity.set(doc.activeLayer().alpha / 255f);
+        mark(clip, "Recortar a la de abajo", doc.activeLayer().clip);
+        mark(protect, "Proteger transparencia", doc.activeLayer().alphaLock);
         mode.setText("Mezcla: " + Layer.MODE_NAMES[doc.activeLayer().mode]);
     }
 
@@ -142,6 +170,13 @@ final class LayersPanel extends LinearLayout {
         Context c = getContext();
         final Layer l = doc.layers.get(index);
         LinearLayout r = baseRow(index == doc.active);
+        if (l.clip && index > 0) {
+            View mark = new View(c);
+            mark.setBackground(Ui.box(c, Ui.ACCENT, 2));
+            LayoutParams k = new LayoutParams(Ui.dp(c, 4), Ui.dp(c, 44));
+            k.rightMargin = Ui.dp(c, 8);
+            r.addView(mark, k);
+        }
         ImageView th = new ImageView(c);
         th.setImageBitmap(mini(l.bmp));
         th.setAlpha(l.visible ? 1f : 0.35f);

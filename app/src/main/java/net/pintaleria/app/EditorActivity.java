@@ -35,7 +35,7 @@ import java.io.OutputStream;
 import java.util.EnumMap;
 import java.util.Map;
 
-public final class EditorActivity extends Activity implements CanvasView.Host, LayersPanel.Host {
+public final class EditorActivity extends Activity implements CanvasView.Host, LayersPanel.Host, FilterPanel.Host {
     static final String EXTRA_DIR = "carpeta";
     private static final int PICK_PHOTO = 7;
 
@@ -45,7 +45,15 @@ public final class EditorActivity extends Activity implements CanvasView.Host, L
     private ColorPanel colors;
     private LayersPanel layers;
     private LinearLayout brushList;
-    private View brushPanel, colorPanel, layersPanel, loading, moveBar;
+    private View brushPanel, colorPanel, layersPanel, filterPanel, loading, moveBar, selectBar;
+    private FilterPanel filters;
+    private LinearLayout chips;
+    private TextView selShapeBtn, selModeBtn, perspectiveBtn;
+    private SliderView quickSize, quickOpacity, thin;
+    private ImageButton swapBtn;
+    private int group;
+    private final Runnable record = this::recordFrame;
+    private long lastFrame;
     private SliderView size, opacity, steady;
     private TextView title, status;
     private ImageButton undo, redo, symmetryBtn, rulerBtn, brushBtn, layersBtn;
@@ -64,9 +72,14 @@ public final class EditorActivity extends Activity implements CanvasView.Host, L
         brushes = Brush.all();
         canvas = new CanvasView(this, this);
         canvas.eraser = Brush.eraser();
-        loadBrush(canvas.eraser);
+        canvas.smudge = Brush.smudge();
+        canvas.blur = Brush.blur();
+        canvas.longPressPicks = prefs.getBoolean("cuentagotas", true);
+        canvas.fillTolerance = prefs.getInt("tolerancia", canvas.fillTolerance);
+        for (Brush b : new Brush[]{canvas.eraser, canvas.smudge, canvas.blur}) loadBrush(b);
         for (Brush b : brushes) loadBrush(b);
         canvas.brush = brushes[Math.max(0, Math.min(brushes.length - 1, prefs.getInt("pincel", 1)))];
+        group = canvas.brush.group;
         canvas.color = prefs.getInt("color", canvas.color);
         canvas.stabilizer = prefs.getFloat("pulso", canvas.stabilizer);
         canvas.fingerDraws = prefs.getBoolean("dedo", true);
@@ -93,6 +106,7 @@ public final class EditorActivity extends Activity implements CanvasView.Host, L
         canvas.setDoc(d);
         layers.setDoc(d);
         layers.refresh();
+        filters.setDoc(d);
         title.setText(d.title);
         loading.setVisibility(View.GONE);
         refreshHistory();
@@ -102,6 +116,7 @@ public final class EditorActivity extends Activity implements CanvasView.Host, L
     private void loadBrush(Brush b) {
         b.size = prefs.getFloat("t_" + b.key, b.size);
         b.opacity = prefs.getFloat("o_" + b.key, b.opacity);
+        b.minSize = prefs.getFloat("m_" + b.key, b.minSize);
     }
 
     private void hideBars() {
@@ -139,10 +154,7 @@ public final class EditorActivity extends Activity implements CanvasView.Host, L
         undo = icon(R.drawable.ic_undo, "Deshacer", v -> canvas.undo());
         redo = icon(R.drawable.ic_redo, "Rehacer", v -> canvas.redo());
         symmetryBtn = icon(R.drawable.ic_symmetry, "Simetría", this::pickSymmetry);
-        rulerBtn = icon(R.drawable.ic_ruler, "Regla", v -> {
-            canvas.setRuler(!canvas.isRuler());
-            rulerBtn.setSelected(canvas.isRuler());
-        });
+        rulerBtn = icon(R.drawable.ic_ruler, "Regla", this::pickRuler);
         layersBtn = icon(R.drawable.ic_layers, "Capas", v -> toggle(layersPanel));
         top.addView(undo);
         top.addView(redo);
@@ -162,19 +174,20 @@ public final class EditorActivity extends Activity implements CanvasView.Host, L
         rail.setPadding(dp(6), dp(4), dp(6), dp(8));
         brushBtn = tool(rail, CanvasView.Tool.BRUSH, R.drawable.ic_brush, "Pincel");
         tool(rail, CanvasView.Tool.ERASER, R.drawable.ic_eraser, "Borrador");
+        tool(rail, CanvasView.Tool.SMUDGE, R.drawable.ic_smudge, "Dedo");
+        tool(rail, CanvasView.Tool.BLUR, R.drawable.ic_blur, "Desenfocar");
         tool(rail, CanvasView.Tool.FILL, R.drawable.ic_fill, "Rellenar");
         tool(rail, CanvasView.Tool.PICK, R.drawable.ic_picker, "Tomar color del dibujo");
+        tool(rail, CanvasView.Tool.SELECT, R.drawable.ic_select, "Seleccionar");
         tool(rail, CanvasView.Tool.LINE, R.drawable.ic_line, "Línea recta");
         tool(rail, CanvasView.Tool.RECT, R.drawable.ic_rect, "Rectángulo");
         tool(rail, CanvasView.Tool.ELLIPSE, R.drawable.ic_ellipse, "Elipse");
         tool(rail, CanvasView.Tool.MOVE, R.drawable.ic_move, "Mover capa");
-        colorBtn = new View(this);
-        colorBtn.setContentDescription("Color");
-        colorBtn.setFocusable(true);
-        colorBtn.setOnClickListener(v -> toggle(colorPanel));
-        LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(dp(44), dp(44));
-        cp.setMargins(dp(2), dp(10), dp(2), 0);
-        rail.addView(colorBtn, cp);
+        for (ImageButton b : new ImageButton[]{icon(R.drawable.ic_text, "Texto", v -> addText()), icon(R.drawable.ic_filter, "Filtros", v -> toggle(filterPanel))}) {
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(dp(48), dp(48));
+            p.topMargin = dp(4);
+            rail.addView(b, p);
+        }
         ScrollView rs = new ScrollView(this);
         rs.setVerticalScrollBarEnabled(false);
         rs.addView(rail);
@@ -182,7 +195,7 @@ public final class EditorActivity extends Activity implements CanvasView.Host, L
 
         FrameLayout stage = new FrameLayout(this);
         stage.addView(canvas, new FrameLayout.LayoutParams(-1, -1));
-        brushPanel = panel(buildBrushes(), "Pinceles", 272, Gravity.START);
+        brushPanel = panel(buildBrushes(), "Pinceles", 300, Gravity.START);
         colors = new ColorPanel(this, prefs, c -> { canvas.color = c; prefs.edit().putInt("color", c).apply(); showColorButton(); });
         colorPanel = panel(colors, "Color", 312, Gravity.START);
         layers = new LayersPanel(this, this);
@@ -190,20 +203,53 @@ public final class EditorActivity extends Activity implements CanvasView.Host, L
         stage.addView(brushPanel);
         stage.addView(colorPanel);
         stage.addView(layersPanel);
+        filters = new FilterPanel(this, canvas, this);
+        filterPanel = panel(filters, "Filtros", 300, Gravity.END);
+        stage.addView(filterPanel);
 
         LinearLayout mv = new LinearLayout(this);
         mv.setGravity(Gravity.CENTER_VERTICAL);
         mv.setBackground(Ui.box(this, Ui.PANEL, 16));
         mv.setPadding(dp(18), dp(8), dp(8), dp(8));
-        TextView hint = Ui.text(this, "Arrastra para mover. Con dos dedos cambias tamaño y giro.", 14, Ui.TEXT);
+        TextView hint = Ui.text(this, "Arrastra, o usa las esquinas", 14, Ui.TEXT);
         hint.setPadding(0, 0, dp(16), 0);
         mv.addView(hint);
+        perspectiveBtn = Ui.button(this, "Perspectiva: no", false, v -> {
+            canvas.perspective = !canvas.perspective;
+            perspectiveBtn.setText(canvas.perspective ? "Perspectiva: sí" : "Perspectiva: no");
+            canvas.invalidate();
+        });
+        barButton(mv, perspectiveBtn);
+        mv.addView(icon(R.drawable.ic_flip_h, "Voltear a lo ancho", v -> canvas.flipContent(true)));
+        mv.addView(icon(R.drawable.ic_flip_v, "Voltear a lo alto", v -> canvas.flipContent(false)));
+        mv.addView(icon(R.drawable.ic_turn, "Girar 90 grados", v -> canvas.turnContent(90)));
         mv.addView(Ui.button(this, "Listo", true, v -> selectTool(CanvasView.Tool.BRUSH)));
         FrameLayout.LayoutParams ml = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
         ml.bottomMargin = dp(20);
         moveBar = mv;
         moveBar.setVisibility(View.GONE);
         stage.addView(moveBar, ml);
+
+        LinearLayout sb = new LinearLayout(this);
+        sb.setGravity(Gravity.CENTER_VERTICAL);
+        sb.setBackground(Ui.box(this, Ui.PANEL, 16));
+        sb.setPadding(dp(8), dp(8), dp(8), dp(8));
+        selShapeBtn = Ui.button(this, "", false, v -> choose(v, new String[]{"Rectángulo", "Lazo", "Varita mágica"}, k -> { canvas.selShape = k; showSelection(); }));
+        selModeBtn = Ui.button(this, "", false, v -> choose(v, new String[]{"Nueva", "Agregar", "Quitar"}, k -> { canvas.selMode = k; showSelection(); }));
+        barButton(sb, selShapeBtn);
+        barButton(sb, selModeBtn);
+        sb.addView(icon(R.drawable.ic_all, "Seleccionar todo", v -> canvas.selectAll()));
+        sb.addView(icon(R.drawable.ic_invert, "Invertir selección", v -> canvas.invertSelection()));
+        sb.addView(icon(R.drawable.ic_deselect, "Quitar selección", v -> canvas.deselect()));
+        sb.addView(icon(R.drawable.ic_copy, "Copiar", v -> canvas.copySelection()));
+        sb.addView(icon(R.drawable.ic_paste, "Pegar en capa nueva", v -> paste()));
+        sb.addView(icon(R.drawable.ic_trash, "Borrar lo seleccionado", v -> canvas.clearSelected()));
+        FrameLayout.LayoutParams sl = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+        sl.bottomMargin = dp(14);
+        selectBar = sb;
+        selectBar.setVisibility(View.GONE);
+        stage.addView(selectBar, sl);
+        showSelection();
 
         TextView ld = Ui.title(this, "Abriendo tu dibujo…", 24);
         ld.setGravity(Gravity.CENTER);
@@ -213,6 +259,7 @@ public final class EditorActivity extends Activity implements CanvasView.Host, L
         stage.addView(ld, new FrameLayout.LayoutParams(-1, -1));
         mid.addView(stage, new LinearLayout.LayoutParams(0, -1, 1));
         root.addView(mid, new LinearLayout.LayoutParams(-1, 0, 1));
+        root.addView(quickBar(), new LinearLayout.LayoutParams(-1, dp(56)));
         root.setOnApplyWindowInsetsListener((v, in) -> {
             if (android.os.Build.VERSION.SDK_INT >= 30) {
                 android.graphics.Insets b = in.getInsets(WindowInsets.Type.displayCutout());
@@ -223,20 +270,162 @@ public final class EditorActivity extends Activity implements CanvasView.Host, L
         return root;
     }
 
+    /** Barra de abajo: lo que más se usa, siempre a la mano. */
+    private View quickBar() {
+        LinearLayout b = new LinearLayout(this);
+        b.setGravity(Gravity.CENTER_VERTICAL);
+        b.setPadding(dp(6), 0, dp(12), 0);
+        swapBtn = icon(R.drawable.ic_swap, "Cambiar entre pintar y borrar", v ->
+                selectTool(canvas.tool == CanvasView.Tool.ERASER ? CanvasView.Tool.BRUSH : CanvasView.Tool.ERASER));
+        b.addView(swapBtn);
+        colorBtn = new View(this);
+        colorBtn.setContentDescription("Color");
+        colorBtn.setFocusable(true);
+        colorBtn.setOnClickListener(v -> toggle(colorPanel));
+        LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(dp(44), dp(44));
+        cp.setMargins(dp(8), 0, dp(18), 0);
+        b.addView(colorBtn, cp);
+        quickSize = new SliderView(this, "Grosor", v -> Math.round(sizeOf(v)) + " px", (v, done) -> { setSize(v, done); size.set(v); });
+        quickOpacity = new SliderView(this, "Opacidad", v -> Math.round(Math.max(0.02f, v) * 100) + " %", (v, done) -> { setOpacity(v, done); opacity.set(v); });
+        quickSize.compact = quickOpacity.compact = true;
+        b.addView(quickSize, new LinearLayout.LayoutParams(0, -2, 1));
+        LinearLayout.LayoutParams op = new LinearLayout.LayoutParams(0, -2, 1);
+        op.leftMargin = dp(28);
+        b.addView(quickOpacity, op);
+        ImageButton flip = icon(R.drawable.ic_flip_h, "Ver en espejo", null);
+        flip.setOnClickListener(v -> { canvas.flipView(); flip.setSelected(canvas.isFlipped()); });
+        LinearLayout.LayoutParams fp = new LinearLayout.LayoutParams(dp(48), dp(48));
+        fp.leftMargin = dp(18);
+        b.addView(flip, fp);
+        b.addView(icon(R.drawable.ic_fit, "Ver todo el lienzo", v -> canvas.fit()));
+        return b;
+    }
+
+    private void setSize(float v, boolean done) {
+        Brush b = current();
+        b.size = sizeOf(v);
+        if (done) prefs.edit().putFloat("t_" + b.key, b.size).apply();
+    }
+
+    private void setOpacity(float v, boolean done) {
+        Brush b = current();
+        b.opacity = Math.max(0.02f, v);
+        if (done) prefs.edit().putFloat("o_" + b.key, b.opacity).apply();
+    }
+
+    private void barButton(LinearLayout bar, View v) {
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, -2);
+        p.rightMargin = dp(6);
+        bar.addView(v, p);
+    }
+
+    private void choose(View anchor, String[] names, java.util.function.IntConsumer pick) {
+        PopupMenu m = new PopupMenu(this, anchor);
+        for (int i = 0; i < names.length; i++) m.getMenu().add(0, i, i, names[i]);
+        m.setOnMenuItemClickListener(it -> { pick.accept(it.getItemId()); return true; });
+        m.show();
+    }
+
+    private void showSelection() {
+        selShapeBtn.setText(new String[]{"Rectángulo", "Lazo", "Varita mágica"}[canvas.selShape]);
+        selModeBtn.setText(new String[]{"Nueva", "Agregar", "Quitar"}[canvas.selMode]);
+    }
+
+    private void paste() {
+        Bitmap b = Doc.clipboard;
+        if (doc == null || b == null) { message("Primero copia algo"); return; }
+        beforeChange();
+        try {
+            Bitmap full = Doc.blank(doc.w, doc.h);
+            new android.graphics.Canvas(full).drawBitmap(b, (doc.w - b.getWidth()) / 2f, (doc.h - b.getHeight()) / 2f, null);
+            Bitmap old = doc.selection;
+            if (!doc.addLayer(doc.newLayer("Pegado", full))) { message("El máximo es de " + Doc.MAX_LAYERS + " capas"); return; }
+            if (old != null) doc.select(null);
+            afterChange();
+            selectTool(CanvasView.Tool.MOVE);
+        } catch (OutOfMemoryError e) { message("No hay memoria suficiente; une algunas capas"); }
+    }
+
+    private void addText() {
+        if (doc == null) return;
+        closePanels();
+        EditText e = new EditText(this);
+        e.setHint("Escribe aquí");
+        e.setMinLines(2);
+        e.setContentDescription("Texto");
+        final int[] style = {0, 0};
+        LinearLayout f = new LinearLayout(this);
+        f.setOrientation(LinearLayout.VERTICAL);
+        f.setPadding(dp(22), dp(6), dp(22), 0);
+        f.addView(e);
+        final String[] fonts = {"Moderna", "Clásica", "Manuscrita", "Máquina de escribir", "Condensada"};
+        final String[] edges = {"Sin borde", "Borde blanco", "Borde negro"};
+        LinearLayout row = new LinearLayout(this);
+        row.setPadding(0, dp(12), 0, 0);
+        TextView font = Ui.button(this, "Letra: " + fonts[0], false, null), edge = Ui.button(this, edges[0], false, null);
+        font.setOnClickListener(v -> choose(v, fonts, k -> { style[0] = k; font.setText("Letra: " + fonts[k]); e.setTypeface(face(k)); }));
+        edge.setOnClickListener(v -> choose(v, edges, k -> { style[1] = k; edge.setText(edges[k]); }));
+        barButton(row, font);
+        barButton(row, edge);
+        f.addView(row);
+        new AlertDialog.Builder(this).setTitle("Agregar texto").setView(f)
+                .setPositiveButton("Agregar", (d, w) -> {
+                    String t = e.getText().toString();
+                    if (!t.trim().isEmpty()) placeText(t, face(style[0]), style[1]);
+                }).setNegativeButton("Cancelar", null).show();
+    }
+
+    private static android.graphics.Typeface face(int k) {
+        String[] f = {"sans-serif-medium", "serif", "cursive", "monospace", "sans-serif-condensed"};
+        return android.graphics.Typeface.create(f[k], android.graphics.Typeface.BOLD);
+    }
+
+    private void placeText(String t, android.graphics.Typeface face, int edge) {
+        beforeChange();
+        try {
+            Bitmap full = Doc.blank(doc.w, doc.h);
+            android.graphics.Canvas c = new android.graphics.Canvas(full);
+            android.text.TextPaint p = new android.text.TextPaint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+            p.setTypeface(face);
+            int width = Math.round(doc.w * 0.86f);
+            float px = doc.h * 0.13f;
+            android.text.StaticLayout l;
+            do {
+                p.setTextSize(px);
+                l = android.text.StaticLayout.Builder.obtain(t, 0, t.length(), p, width)
+                        .setAlignment(android.text.Layout.Alignment.ALIGN_CENTER).build();
+                px *= 0.85f;
+            } while (l.getHeight() > doc.h * 0.86f && px > 12);
+            c.translate((doc.w - width) / 2f, (doc.h - l.getHeight()) / 2f);
+            if (edge > 0) {
+                p.setStyle(android.graphics.Paint.Style.STROKE);
+                p.setStrokeJoin(android.graphics.Paint.Join.ROUND);
+                p.setStrokeWidth(p.getTextSize() * 0.16f);
+                p.setColor(edge == 1 ? android.graphics.Color.WHITE : android.graphics.Color.BLACK);
+                l.draw(c);
+                p.setStyle(android.graphics.Paint.Style.FILL);
+            }
+            p.setColor(canvas.color);
+            l.draw(c);
+            String n = t.trim().replace('\n', ' ');
+            if (!doc.addLayer(doc.newLayer(n.length() > 18 ? n.substring(0, 18) + "…" : n, full))) { message("El máximo es de " + Doc.MAX_LAYERS + " capas"); return; }
+            if (doc.selection != null) doc.select(null);
+            afterChange();
+            selectTool(CanvasView.Tool.MOVE);
+        } catch (OutOfMemoryError e) { message("No hay memoria suficiente; une algunas capas"); }
+    }
+
     private View buildBrushes() {
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         brushList = new LinearLayout(this);
         brushList.setOrientation(LinearLayout.VERTICAL);
-        size = new SliderView(this, "Tamaño", v -> Math.round(sizeOf(v)) + " px", (v, done) -> {
+        size = new SliderView(this, "Tamaño", v -> Math.round(sizeOf(v)) + " px", (v, done) -> { setSize(v, done); quickSize.set(v); });
+        opacity = new SliderView(this, "Opacidad", v -> Math.round(Math.max(0.02f, v) * 100) + " %", (v, done) -> { setOpacity(v, done); quickOpacity.set(v); });
+        thin = new SliderView(this, "Grosor con poca presión", v -> Math.round(v * 100) + " %", (v, done) -> {
             Brush b = current();
-            b.size = sizeOf(v);
-            if (done) prefs.edit().putFloat("t_" + b.key, b.size).apply();
-        });
-        opacity = new SliderView(this, "Opacidad", v -> Math.round(Math.max(0.02f, v) * 100) + " %", (v, done) -> {
-            Brush b = current();
-            b.opacity = Math.max(0.02f, v);
-            if (done) prefs.edit().putFloat("o_" + b.key, b.opacity).apply();
+            b.minSize = Math.max(0.02f, v);
+            if (done) prefs.edit().putFloat("m_" + b.key, b.minSize).apply();
         });
         steady = new SliderView(this, "Pulso firme", v -> Math.round(v * 100) + " %", (v, done) -> {
             canvas.stabilizer = v;
@@ -245,7 +434,15 @@ public final class EditorActivity extends Activity implements CanvasView.Host, L
         steady.set(canvas.stabilizer);
         box.addView(size);
         box.addView(opacity);
+        box.addView(thin);
         box.addView(steady);
+        android.widget.HorizontalScrollView hs = new android.widget.HorizontalScrollView(this);
+        hs.setHorizontalScrollBarEnabled(false);
+        chips = new LinearLayout(this);
+        hs.addView(chips);
+        LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(-1, -2);
+        hp.topMargin = dp(10);
+        box.addView(hs, hp);
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
         p.topMargin = dp(12);
         box.addView(brushList, p);
@@ -255,15 +452,41 @@ public final class EditorActivity extends Activity implements CanvasView.Host, L
     private static float sizeOf(float v) { return 1 + 399 * v * v; }
     private static float sliderOf(float s) { return (float) Math.sqrt((s - 1) / 399); }
 
-    private Brush current() { return canvas.tool == CanvasView.Tool.ERASER ? canvas.eraser : canvas.brush; }
+    private Brush current() {
+        switch (canvas.tool) {
+            case ERASER: return canvas.eraser;
+            case SMUDGE: return canvas.smudge;
+            case BLUR: return canvas.blur;
+            default: return canvas.brush;
+        }
+    }
+
+    private void refreshQuick() {
+        quickSize.set(sliderOf(current().size));
+        quickOpacity.set(current().opacity);
+    }
 
     private void refreshBrushes() {
         size.set(sliderOf(current().size));
         opacity.set(current().opacity);
+        thin.set(current().minSize);
+        refreshQuick();
         brushList.removeAllViews();
-        if (canvas.tool == CanvasView.Tool.ERASER) return;
+        chips.removeAllViews();
+        if (current() != canvas.brush) return;
+        for (int g = 0; g < Brush.GROUPS.length; g++) {
+            final int n = g;
+            TextView t = Ui.button(this, Brush.GROUPS[g], g == group, v -> { group = n; refreshBrushes(); });
+            t.setTextSize(14);
+            t.setPadding(dp(12), 0, dp(12), 0);
+            t.setMinHeight(dp(44));
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, -2);
+            p.rightMargin = dp(6);
+            chips.addView(t, p);
+        }
         for (int i = 0; i < brushes.length; i++) {
             final int n = i;
+            if (brushes[i].group != group) continue;
             boolean on = brushes[i] == canvas.brush;
             BrushRow r = new BrushRow(this, brushes[i], on);
             r.setOnClickListener(v -> {
@@ -311,16 +534,18 @@ public final class EditorActivity extends Activity implements CanvasView.Host, L
         if (!show) return;
         if (p == layersPanel) { canvas.applyTransform(); layers.refresh(); layersBtn.setSelected(true); }
         if (p == brushPanel) refreshBrushes();
+        if (p == filterPanel) { if (doc == null) return; beforeChange(); filters.showList(); }
         p.setVisibility(View.VISIBLE);
     }
 
     private boolean closePanels() {
         boolean any = false;
-        for (View p : new View[]{brushPanel, colorPanel, layersPanel}) {
+        for (View p : new View[]{brushPanel, colorPanel, layersPanel, filterPanel}) {
             any |= p.getVisibility() == View.VISIBLE;
             p.setVisibility(View.GONE);
         }
         layersBtn.setSelected(false);
+        if (filters.isOpen()) filters.close();
         releaseKeyboard();
         return any;
     }
@@ -333,7 +558,7 @@ public final class EditorActivity extends Activity implements CanvasView.Host, L
 
     private ImageButton tool(LinearLayout rail, CanvasView.Tool t, int icon, String label) {
         ImageButton b = Ui.icon(this, icon, label, v -> {
-            boolean paints = t != CanvasView.Tool.FILL && t != CanvasView.Tool.PICK && t != CanvasView.Tool.MOVE;
+            boolean paints = t != CanvasView.Tool.FILL && t != CanvasView.Tool.PICK && t != CanvasView.Tool.MOVE && t != CanvasView.Tool.SELECT;
             if (canvas.tool == t && paints) toggle(brushPanel);
             else selectTool(t);
         });
@@ -349,6 +574,9 @@ public final class EditorActivity extends Activity implements CanvasView.Host, L
         canvas.setTool(t);
         for (Map.Entry<CanvasView.Tool, ImageButton> e : tools.entrySet()) e.getValue().setSelected(e.getKey() == t);
         moveBar.setVisibility(t == CanvasView.Tool.MOVE ? View.VISIBLE : View.GONE);
+        selectBar.setVisibility(t == CanvasView.Tool.SELECT ? View.VISIBLE : View.GONE);
+        swapBtn.setSelected(t == CanvasView.Tool.ERASER);
+        refreshQuick();
     }
 
     private ImageButton icon(int res, String label, View.OnClickListener l) {
@@ -382,8 +610,22 @@ public final class EditorActivity extends Activity implements CanvasView.Host, L
 
     @Override public void onColorPicked(int c) { canvas.color = c; prefs.edit().putInt("color", c).apply(); showColor(); }
 
+    @Override public void onFilterApplied() { closePanels(); onDocChanged(); }
+
+    @Override public void onFilterClosed() { canvas.invalidate(); }
+
+    /** Un cuadro del video, solo cuando la mano ya descansó, para no estorbar al trazo. */
+    private void recordFrame() {
+        if (doc == null || isDestroyed() || !prefs.getBoolean("grabar", true)) return;
+        lastFrame = android.os.SystemClock.uptimeMillis();
+        doc.captureFrame();
+    }
+
     @Override public void onDocChanged() {
         dirty();
+        long since = android.os.SystemClock.uptimeMillis() - lastFrame;
+        ui.removeCallbacks(record);
+        ui.postDelayed(record, since > 6000 ? 60 : 700);
         refreshHistory();
         if (canvas.tool == CanvasView.Tool.BRUSH || canvas.tool == CanvasView.Tool.FILL) colors.used(canvas.color);
         if (layersPanel.getVisibility() == View.VISIBLE) layers.refresh();
@@ -408,7 +650,13 @@ public final class EditorActivity extends Activity implements CanvasView.Host, L
 
     @Override public void beforeChange() { canvas.cancelStroke(); canvas.applyTransform(); }
 
-    @Override public void afterChange() { dirty(); refreshHistory(); canvas.invalidate(); }
+    @Override public void afterChange() {
+        dirty();
+        refreshHistory();
+        canvas.invalidate();
+        ui.removeCallbacks(record);
+        ui.postDelayed(record, 900);
+    }
 
     @Override public int currentColor() { return canvas.color; }
 
@@ -453,12 +701,63 @@ public final class EditorActivity extends Activity implements CanvasView.Host, L
         m.show();
     }
 
+    private void pickRuler(View anchor) {
+        choose(anchor, new String[]{"Sin regla", "Regla recta", "Círculos concéntricos", "Líneas hacia un punto"}, k -> {
+            canvas.setRuler(k);
+            rulerBtn.setSelected(k != CanvasView.RULER_OFF);
+        });
+    }
+
+    private void pickTolerance() {
+        final int[] vals = {20, 56, 100, 150};
+        final String[] names = {"Baja: solo colores casi iguales", "Normal", "Alta", "Muy alta"};
+        int now = 1;
+        for (int i = 0; i < vals.length; i++) if (vals[i] == canvas.fillTolerance) now = i;
+        new AlertDialog.Builder(this).setTitle("Tolerancia del relleno y la varita").setSingleChoiceItems(names, now, (d, k) -> {
+            canvas.fillTolerance = vals[k];
+            prefs.edit().putInt("tolerancia", vals[k]).apply();
+            d.dismiss();
+        }).setNegativeButton("Cancelar", null).show();
+    }
+
+    private void videoMenu() {
+        if (doc == null) return;
+        int n = Doc.frameFiles(doc.dir).length;
+        if (n < 5) { message("Dibuja un poco más: el video necesita al menos cinco pasos"); return; }
+        final int[] secs = {15, 30, 60};
+        new AlertDialog.Builder(this).setTitle("Duración máxima del video").setItems(new String[]{"15 segundos", "30 segundos", "1 minuto"}, (d, k) -> makeVideo(secs[k]))
+                .setNegativeButton("Cancelar", null).show();
+    }
+
+    private void makeVideo(int seconds) {
+        final TextView t = Ui.text(this, "Preparando…", 16, Ui.TEXT);
+        t.setPadding(dp(24), dp(20), dp(24), dp(24));
+        final AlertDialog wait = new AlertDialog.Builder(this).setTitle("Creando el video").setView(t).setCancelable(false).show();
+        final File[] frames = Doc.frameFiles(doc.dir);
+        final String name = "Proceso de " + doc.title.replaceAll("[\\\\/:*?\"<>|]", "-");
+        new Thread(() -> {
+            String end;
+            try {
+                VideoExport.run(getApplicationContext(), frames, seconds, name, pc -> ui.post(() -> t.setText(pc + " %")));
+                end = "Video guardado en la Galería, álbum Pintaleria";
+            } catch (Exception | OutOfMemoryError e) {
+                android.util.Log.e("Pintaleria", "video", e);
+                end = "No se pudo crear el video";
+            }
+            final String msg = end;
+            ui.post(() -> { if (!isDestroyed()) wait.dismiss(); message(msg); });
+        }, "video").start();
+    }
+
     private void moreMenu(View anchor) {
         PopupMenu m = new PopupMenu(this, anchor);
         m.getMenu().add(0, 1, 0, "Ver todo el lienzo");
         m.getMenu().add(0, 2, 1, "Dibujar con el dedo").setCheckable(true).setChecked(canvas.fingerDraws);
         m.getMenu().add(0, 3, 2, "Cambiar nombre");
-        m.getMenu().add(0, 4, 3, "Ayuda");
+        m.getMenu().add(0, 5, 3, "Tolerancia del relleno");
+        m.getMenu().add(0, 6, 4, "Tomar color al dejar quieta la punta").setCheckable(true).setChecked(canvas.longPressPicks);
+        m.getMenu().add(0, 7, 5, "Grabar el proceso").setCheckable(true).setChecked(prefs.getBoolean("grabar", true));
+        m.getMenu().add(0, 4, 6, "Ayuda");
         m.setOnMenuItemClickListener(it -> {
             switch (it.getItemId()) {
                 case 1: canvas.fit(); break;
@@ -467,9 +766,16 @@ public final class EditorActivity extends Activity implements CanvasView.Host, L
                     prefs.edit().putBoolean("dedo", canvas.fingerDraws).apply();
                     break;
                 case 3: renameDoc(); break;
+                case 5: pickTolerance(); break;
+                case 6:
+                    canvas.longPressPicks = !canvas.longPressPicks;
+                    prefs.edit().putBoolean("cuentagotas", canvas.longPressPicks).apply();
+                    break;
+                case 7: prefs.edit().putBoolean("grabar", !prefs.getBoolean("grabar", true)).apply(); break;
                 default:
                     new AlertDialog.Builder(this).setTitle("Gestos").setMessage(
-                            "Dos dedos: mover y acercar el lienzo\n"
+                            "Dos dedos: mover, acercar y girar el lienzo\n"
+                                    + "Dejar quieta la punta: tomar el color de ese lugar\n"
                                     + "Toque con dos dedos: deshacer\n"
                                     + "Toque con tres dedos: rehacer\n"
                                     + "Botón del S Pen mientras dibujas: borrar\n"
@@ -488,7 +794,8 @@ public final class EditorActivity extends Activity implements CanvasView.Host, L
         PopupMenu m = new PopupMenu(this, anchor);
         m.getMenu().add(0, 1, 0, "Guardar imagen en la Galería");
         m.getMenu().add(0, 2, 1, "Compartir imagen");
-        m.setOnMenuItemClickListener(it -> { export(it.getItemId() == 2); return true; });
+        m.getMenu().add(0, 3, 2, "Crear video del proceso");
+        m.setOnMenuItemClickListener(it -> { if (it.getItemId() == 3) videoMenu(); else export(it.getItemId() == 2); return true; });
         m.show();
     }
 
@@ -565,7 +872,7 @@ public final class EditorActivity extends Activity implements CanvasView.Host, L
                     if (isDestroyed()) return;
                     beforeChange();
                     Layer l = doc.newLayer("Foto", full);
-                    if (doc.addLayer(l)) { afterChange(); selectTool(CanvasView.Tool.MOVE); }
+                    if (doc.addLayer(l)) { if (doc.selection != null) doc.select(null); afterChange(); selectTool(CanvasView.Tool.MOVE); }
                 });
             } catch (Exception | OutOfMemoryError e) { ui.post(() -> message("No se pudo abrir esa foto")); }
         });
@@ -615,6 +922,7 @@ public final class EditorActivity extends Activity implements CanvasView.Host, L
 
     @Override protected void onDestroy() {
         ui.removeCallbacks(autosave);
+        ui.removeCallbacks(record);
         super.onDestroy();
     }
 }

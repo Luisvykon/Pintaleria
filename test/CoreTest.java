@@ -2,6 +2,21 @@ import net.pintaleria.app.core.*;
 import java.util.*;
 public class CoreTest {
   static int n; static void ok(boolean b,String m){ if(!b) throw new AssertionError(m); n++; }
+  static void ok2(boolean b,String m){ if(!b) throw new AssertionError(m); }
+  static void extra(){
+    // filtros
+    { int W=400,Ht=300; int[] im=new int[W*Ht]; Random q=new Random(3); for(int i=0;i<im.length;i++) im[i]=q.nextInt(); int[] keep=im.clone();
+      for(int k=0;k<Filters.ALL.length;k++){ int[] r2=Filters.apply(k,im,W,Ht,Filters.ALL[k].initial); ok(r2.length==im.length&&Arrays.equals(im,keep),"filtro no toca el original "+k); ok(Filters.ALL[k].params.length==Filters.ALL[k].initial.length,"params "+k);}
+      int[] same=Filters.apply(0,im,W,Ht,new float[]{.5f,.5f}); int bad=0; for(int i=0;i<im.length;i++) if(im[i]!=same[i]) bad++; ok(bad==0,"brillo neutro "+bad);
+      int[] op=new int[W*Ht]; for(int i=0;i<op.length;i++) op[i]=im[i]|0xff000000; int[] hs=Filters.apply(1,op,W,Ht,new float[]{.5f,.5f,.5f}); for(int i=0;i<op.length;i++) for(int s=0;s<24;s+=8) ok2(Math.abs(((op[i]>>s)&255)-((hs[i]>>s)&255))<=1,"hsl neutro");
+      int[] inv=Filters.apply(7,Filters.apply(7,op,W,Ht,new float[0]),W,Ht,new float[0]); ok(Arrays.equals(inv,op),"invertir dos veces");
+      int[] flat=new int[W*Ht]; Arrays.fill(flat,0xff336699); ok(Arrays.equals(Filters.apply(3,flat,W,Ht,new float[]{.5f}),flat),"desenfocar liso");
+      int[] li=Filters.apply(10,new int[]{0xffffffff,0xff000000},2,1,new float[]{.15f,.85f}); ok(li[0]>>>24==0&&li[1]==0xff000000,"extraer líneas"); }
+    { int m=40; Smudge s=new Smudge(m); int[] red=new int[m*m],blue=new int[m*m]; Arrays.fill(red,0xffff0000); Arrays.fill(blue,0xff0000ff);
+      s.drag(red,.8f,false); ok(red[20*m+20]==0xffff0000,"primer toque no cambia"); s.drag(blue,.8f,false); int c=blue[20*m+20]; ok((c>>16&255)>150&&(c&255)<100,"arrastra color"); ok(blue[0]==0xff0000ff,"esquina intacta");
+      int[] half=new int[m*m]; for(int i=0;i<half.length;i++) half[i]=i%m<20?0xffffffff:0; new Smudge(m).blur(half,1,false); int e=half[20*m+20]; ok((e>>>24)>40&&(e>>>24)<215&&(e&255)>250,"desenfoque sin halo oscuro "+Integer.toHexString(e)); }
+    { int[] big=new int[2560*1600]; Arrays.fill(big,0xff808080); long q=System.nanoTime(); Filters.apply(3,big,2560,1600,new float[]{.2f}); System.out.println("desenfoque completo: "+(System.nanoTime()-q)/1000000+" ms"); }
+  }
   public static void main(String[] a){
     // simetría
     for(int m=0;m<6;m++){ float[][] t=Symmetry.transforms(m,100,80);
@@ -28,6 +43,7 @@ public class CoreTest {
     // ajustes
     float[] q=ShapeSnap.line(0,0,100,2); ok(Math.abs(q[1])<1e-3,"horizontal"); q=ShapeSnap.line(0,0,100,10); ok(q[1]==10,"libre");
     q=ShapeSnap.box(0,0,100,-97); ok(q[0]==100&&q[1]==-100,"cuadrado"); q=ShapeSnap.project(10,5,0,0,0); ok(q[0]==10&&q[1]==0,"regla");
+    extra();
     System.out.println(n+" comprobaciones correctas; relleno de lienzo completo: "+ms+" ms");
   }
 }

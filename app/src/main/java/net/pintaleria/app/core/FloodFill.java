@@ -14,8 +14,38 @@ public final class FloodFill {
     public static int[] fill(int[] ref, int[] layer, int w, int h, int x, int y,
                              int color, int tolerance, int grow) {
         if (x < 0 || y < 0 || x >= w || y >= h) return null;
-        final int start = ref[y * w + x];
         final int startLayer = layer[y * w + x];
+        final int[] z = new int[4];
+        byte[] mask = region(ref, w, h, x, y, tolerance, z);
+        int l = z[0], t = z[1], r = z[2], b = z[3];
+        for (int g = 0; g < grow; g++) {
+            byte from = (byte) (g + 1), to = (byte) (g + 2);
+            int l2 = Math.max(0, l - 1), r2 = Math.min(w - 1, r + 1);
+            int t2 = Math.max(0, t - 1), b2 = Math.min(h - 1, b + 1);
+            for (int yy = t2; yy <= b2; yy++) {
+                for (int xx = l2; xx <= r2; xx++) {
+                    int i = yy * w + xx;
+                    if (mask[i] != 0) continue;
+                    if ((xx > 0 && mask[i - 1] == from) || (xx < w - 1 && mask[i + 1] == from)
+                            || (yy > 0 && mask[i - w] == from) || (yy < h - 1 && mask[i + w] == from)) mask[i] = to;
+                }
+            }
+            l = l2; r = r2; t = t2; b = b2;
+        }
+        for (int yy = t; yy <= b; yy++) {
+            for (int xx = l; xx <= r; xx++) {
+                int i = yy * w + xx, m = mask[i];
+                if (m == 0) continue;
+                if (m == 1 || near(layer[i], startLayer, tolerance)) layer[i] = color;
+                else layer[i] = under(layer[i], color);
+            }
+        }
+        return new int[]{l, t, r + 1, b + 1};
+    }
+
+    /** Zona conectada de color parecido (1 = dentro). box recibe {izq, arriba, der, abajo}, inclusive. */
+    public static byte[] region(int[] ref, int w, int h, int x, int y, int tolerance, int[] box) {
+        final int start = ref[y * w + x];
         byte[] mask = new byte[w * h];
         int[] stack = new int[4096];
         int top = 0;
@@ -45,29 +75,8 @@ public final class FloodFill {
                 }
             }
         }
-        for (int g = 0; g < grow; g++) {
-            byte from = (byte) (g + 1), to = (byte) (g + 2);
-            int l2 = Math.max(0, l - 1), r2 = Math.min(w - 1, r + 1);
-            int t2 = Math.max(0, t - 1), b2 = Math.min(h - 1, b + 1);
-            for (int yy = t2; yy <= b2; yy++) {
-                for (int xx = l2; xx <= r2; xx++) {
-                    int i = yy * w + xx;
-                    if (mask[i] != 0) continue;
-                    if ((xx > 0 && mask[i - 1] == from) || (xx < w - 1 && mask[i + 1] == from)
-                            || (yy > 0 && mask[i - w] == from) || (yy < h - 1 && mask[i + w] == from)) mask[i] = to;
-                }
-            }
-            l = l2; r = r2; t = t2; b = b2;
-        }
-        for (int yy = t; yy <= b; yy++) {
-            for (int xx = l; xx <= r; xx++) {
-                int i = yy * w + xx, m = mask[i];
-                if (m == 0) continue;
-                if (m == 1 || near(layer[i], startLayer, tolerance)) layer[i] = color;
-                else layer[i] = under(layer[i], color);
-            }
-        }
-        return new int[]{l, t, r + 1, b + 1};
+        box[0] = l; box[1] = t; box[2] = r; box[3] = b;
+        return mask;
     }
 
     private static boolean near(int a, int b, int tol) {

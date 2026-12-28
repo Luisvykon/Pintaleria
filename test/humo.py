@@ -53,27 +53,69 @@ say(sh('am start -W -n net.pintaleria.app/.GalleryActivity')); time.sleep(4)
 shot('inicio')
 tap('Nuevo dibujo'); shot('tamanos'); tap('Horizontal', 5)
 CB = cv(); say('lienzo ' + str(CB)); shot('editor')
-names = ['Lápiz', 'Tinta', 'Pincel', 'Acuarela', 'Marcador', 'Crayón', 'Aerógrafo']
-swatch = ['#1D2A44', '#C62839', '#2F7FD6', '#3A8F5C', '#FFA62B', '#6B3FA0', '#E26FB0']
-for i, n in enumerate(names):
-    tap('Pincel', 1)            # herramienta ya activa: abre el panel
-    if i == 0: shot('pinceles')
-    b = [q for t, d, q in nodes() if d.startswith(n) and q[2]-q[0] > 150]
-    if step('pincel ' + n, bool(b)): sh(f'input tap {(b[-1][0]+b[-1][2])//2} {(b[-1][1]+b[-1][3])//2}'); time.sleep(.6)
-    tap('Color', 1)
-    if i == 0: shot('color')
-    tap('Color ' + swatch[i], .6)
-    pen(wave(.12 + i*.125, .35, .9)); ink(P(.625, .12 + i*.125), n)
-shot('trazos')
+GROUPS = ['Básicos', 'Plumas', 'Lápices', 'Pinceles', 'Aerógrafos', 'Efectos', 'Tramas']
+def use(group, name, color=None):
+    """Elige grupo y pincel en el panel, recorriendo las pestañas si hace falta."""
+    ns = nodes()
+    if not any(t == 'Pinceles' and d == '' for t, d, b in ns) or not any(t == 'Tamaño' or d.startswith('Tamaño') for t, d, b in ns): tap('Pincel', 1)
+    for _ in range(5):
+        ns = [(t, b) for t, d, b in nodes() if t in GROUPS and b[1] > 300]
+        hit = [b for t, b in ns if t == group and b[2]-b[0] > 60]
+        if hit: break
+        if not ns: break
+        y = (ns[0][1][1] + ns[0][1][3]) // 2; left = GROUPS.index(group) > GROUPS.index(ns[0][0])
+        sh(f'input swipe {560 if left else 260} {y} {260 if left else 560} {y} 250'); time.sleep(.7)
+    if not step('grupo ' + group, bool(hit)): return
+    sh(f'input tap {(hit[0][0]+hit[0][2])//2} {(hit[0][1]+hit[0][3])//2}'); time.sleep(.9)
+    b = [q for t, d, q in nodes() if (d == name or d == name + ', seleccionado') and q[2]-q[0] > 300]
+    if step('pincel ' + name, bool(b)): sh(f'input tap {(b[-1][0]+b[-1][2])//2} {(b[-1][1]+b[-1][3])//2}'); time.sleep(.5)
+    if color: tap('Color', .8); tap('Color ' + color, .5)
+def row(k, n, name, amp=.035):
+    v = (k + .5) / n; pen(wave(v, .35, .93, amp)); ink(P(.64, v), name)
+use('Básicos', 'Lápiz', '#1D2A44'); shot('pinceles')
+sets = [('Básicos', [('Lápiz', None), ('Tinta', '#C62839'), ('Pincel', '#2F7FD6'), ('Acuarela', '#3A8F5C'), ('Marcador', '#FFA62B'), ('Crayón', '#6B3FA0'), ('Aerógrafo', '#E26FB0')]),
+        ('Plumas', [('Plumilla', '#1D2A44'), ('Punta fina', None), ('Caligrafía', None), ('Tinta seca', None), ('Rotulador', None)]),
+        ('Pinceles', [('Óleo', '#C62839'), ('Pincel plano', None), ('Gouache', '#2F7FD6'), ('Acuarela húmeda', None), ('Abanico', '#7A4A2B')]),
+        ('Efectos', [('Estrellas', '#FFA62B'), ('Corazones', '#C62839'), ('Hojas', '#3A8F5C'), ('Flores', '#E26FB0'), ('Burbujas', '#2F7FD6'), ('Pasto', '#3A8F5C'), ('Copos', '#4CC3C7'), ('Confeti', '#C62839')]),
+        ('Tramas', [('Trama de puntos', '#1D2A44'), ('Trama de líneas', None), ('Trama cruzada', None)])]
+for gi, (g, bs) in enumerate(sets):
+    if gi: tap('Seleccionar', .5); tap('Quitar selección', .5); tap('Borrar lo seleccionado', .6); tap('Pincel', .5)
+    for k, (n, c) in enumerate(bs): use(g, n, c); row(k, len(bs), n)
+    shot('trazos_' + str(gi))
 step('sigue abierta tras dibujar', alive())
-tap('Deshacer'); tap('Deshacer'); shot('deshacer'); tap('Rehacer'); tap('Rehacer')
-tap('Capas'); tap('Agregar capa'); shot('capas'); tap('Capas')
-tap('Simetría'); tap('Mandala'); tap('Pincel', 1); pen(wave(.3, .55, .72, .08)); shot('mandala')
+tap('Deshacer'); tap('Deshacer'); tap('Rehacer'); tap('Rehacer')
+tap('Seleccionar', .5); tap('Borrar lo seleccionado', .6)
+# dedo y desenfoque entre dos colores
+use('Básicos', 'Marcador', '#C62839'); tap('Rectángulo', .5); 
+pen([P(.1, .15), P(.2, .4), P(.3, .6)]); tap('Rellenar', .4); pen([P(.2, .4), P(.2, .4)]); time.sleep(1.5)
+tap('Dedo', .4); [pen([P(.24 + .003*i, .2 + .1*k) for i in range(30)]) for k in range(4)]
+tap('Desenfocar', .4); pen([P(.1 + .006*i, .6) for i in range(30)]); shot('dedo_y_desenfoque')
+# selección, relleno dentro y transformación
+tap('Seleccionar', .5); shot('barra_seleccion')
+import math
+pen([P(.65 + .16*math.cos(i/4), .4 + .25*math.sin(i/4)) for i in range(26)]); shot('seleccion')
+tap('Rellenar', .4); pen([P(.65, .4), P(.65, .4)]); time.sleep(1.5); shot('relleno_en_seleccion')
+tap('Mover capa', .8); tap('Perspectiva', .4); shot('perspectiva_antes')
+tap('Girar 90 grados', .5); tap('Voltear a lo ancho', .5); shot('transformada'); tap('Listo', 1.5)
+tap('Seleccionar', .4); tap('Quitar selección', .5)
+# recorte
+tap('Capas', .8); tap('Agregar capa', .6); tap('Recortar a la de abajo', .5); shot('capas'); tap('Capas', .4)
+use('Tramas', 'Trama de puntos', '#FFD84D'); pen(wave(.4, .35, .95, .1)); shot('recorte')
+# texto y filtros
+tap('Texto', 1); sh('input text Pintaleria'); time.sleep(.6); shot('dialogo_texto'); tap('Agregar', 2); shot('texto'); tap('Listo', 1.5)
+tap('Filtros', 1); shot('filtros'); tap('Tono, saturación', 3); b = find('Tono, 50')
+if step('control del filtro', b is not None): sh(f'input tap {b[0] + (b[2]-b[0])*3//4} {b[3]-30}'); time.sleep(3); shot('filtro_vista'); tap('Aplicar', 3)
+step('sigue abierta tras filtrar', alive())
+tap('Simetría'); tap('Mandala'); use('Plumas', 'Plumilla', '#6B3FA0'); pen(wave(.3, .55, .72, .08)); shot('mandala')
 tap('Simetría'); tap('Sin simetría')
-tap('Regla'); shot('regla'); tap('Regla')
-tap('Elipse'); pen([P(.3, .3), P(.4, .5), P(.55, .8)]); tap('Rellenar'); pen([P(.42, .55), P(.42, .55)]); time.sleep(2); shot('elipse_rellena')
-tap('Borrador'); pen(wave(.5)); shot('borrador')
-tap('Mover capa'); pen([P(.4, .4), P(.45, .5), P(.55, .55)]); shot('mover'); tap('Listo', 2)
+tap('Regla', .8); tap('Regla recta', .6); shot('regla'); tap('Regla', .8); tap('Líneas hacia', .6); pen(wave(.7, .6, .9, .04)); shot('regla_radial'); tap('Regla', .8); tap('Sin regla', .5)
+tap('Ver en espejo', .6); shot('espejo'); tap('Ver en espejo', .5)
+tap('Guardar o compartir'); tap('Crear video', 1.5); tap('15 segundos', 2)
+for _ in range(60):
+    if '.mp4' in sh('ls /sdcard/Movies/Pintaleria'): break
+    time.sleep(2)
+time.sleep(2); mp = sh('ls -l /sdcard/Movies/Pintaleria'); say(mp.strip()); step('video del proceso', '.mp4' in mp and 'pending' not in mp)
+sh('cp /sdcard/Movies/Pintaleria/*.mp4 /sdcard/v.mp4'); adb('pull', '/sdcard/v.mp4', OUT + '/proceso.mp4')
 tap('Guardar o compartir'); tap('Guardar imagen', 5)
 step('imagen en la Galería', '.png' in sh('ls /sdcard/Pictures/Pintaleria'))
 tap('Volver a mis dibujos', 5); shot('galeria')
@@ -85,6 +127,9 @@ CB = cv(); tap('Rellenar')
 for u, v in ((.62, .16), (.70, .22), (.38, .16), (.30, .22), (.63, .62), (.37, .62)): pen([P(u, v), P(u, v)]); time.sleep(1.2)
 shot('lamina_coloreada')
 sh('settings put system user_rotation 1'); time.sleep(4); shot('girada'); step('sigue abierta al girar', alive())
+sh('settings put system user_rotation 0'); time.sleep(2)
+g = sh('am instrument -w net.pintaleria.app/.Gestos'); say(g.strip()); fails += g.count('FALLA') + (0 if 'BIEN' in g else 1)
+for n in ('pluma', 'girado', 'color', 'regla'): adb('pull', f'/sdcard/Android/data/net.pintaleria.app/files/gestos_{n}.png', OUT + f'/gestos_{n}.png')
 crash = adb('logcat', '-d', '-b', 'crash'); own = 'net.pintaleria' in crash
 step('sin cierres inesperados', not own)
 open(OUT + '/logcat.txt', 'w').write(crash + '\n' + '\n'.join(l for l in adb('logcat', '-d').splitlines() if 'pintaleria' in l.lower() or 'AndroidRuntime' in l)[-60000:])

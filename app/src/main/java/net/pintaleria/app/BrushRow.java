@@ -10,6 +10,7 @@ import net.pintaleria.app.core.StrokeSmoother;
 
 /** Renglón de la lista de pinceles con una muestra real del trazo. */
 final class BrushRow extends View {
+    private static final float[][] ONE = {{1, 0, 0, 0, 1, 0}};
     private final Brush brush;
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
     private Bitmap sample;
@@ -27,14 +28,14 @@ final class BrushRow extends View {
     @Override protected void onSizeChanged(int w, int h, int ow, int oh) {
         if (w <= 0 || h <= 0) return;
         StrokeBuffer sb = new StrokeBuffer(w, h);
-        sb.begin(brush, on ? Ui.INK : Ui.TEXT);
+        sb.begin(brush, on ? Ui.INK : Ui.TEXT, null);
         final float keep = brush.size, d = getResources().getDisplayMetrics().density;
-        brush.size = Math.max(3 * d, Math.min(17 * d, keep * 0.4f * d));
+        brush.size = Math.max(3 * d, Math.min((brush.scatter > 0 ? 26 : brush.grain > 2 ? 24 : 17) * d, keep * 0.4f * d));
         StrokeSmoother s = new StrokeSmoother(0, (pr, t) -> brush.diameter(pr, t) * brush.spacing,
-                (x, y, pr, t) -> sb.dab(x, y, brush.diameter(pr, t), brush.dabAlpha(pr, t)));
+                (x, y, pr, t) -> sb.stamp(x, y, pr, t, ONE));
         for (int i = 0; i <= 30; i++) {
             float u = i / 30f;
-            s.add(w * (0.46f + 0.46f * u), h * (0.5f + 0.17f * (float) Math.sin(u * 6.28)), 0.15f + 0.8f * (float) Math.sin(u * 3.14), 0);
+            s.add(w * (0.56f + 0.36f * u), h * (0.5f + 0.17f * (float) Math.sin(u * 6.28)), 0.15f + 0.8f * (float) Math.sin(u * 3.14), 0);
         }
         s.finish();
         brush.size = keep;

@@ -18,6 +18,8 @@ final class SliderView extends View {
     private final Change change;
     private final float dp;
     private float value;
+    /** En una sola línea, para la barra de abajo. */
+    boolean compact;
 
     SliderView(Context c, String label, Function<Float, String> format, Change change) {
         super(c);
@@ -32,18 +34,19 @@ final class SliderView extends View {
     private void describe() { setContentDescription(label + ", " + format.apply(value)); }
 
     @Override protected void onMeasure(int ws, int hs) {
-        setMeasuredDimension(MeasureSpec.getSize(ws), Math.round(58 * dp));
+        setMeasuredDimension(MeasureSpec.getSize(ws), Math.round((compact ? 48 : 58) * dp));
     }
 
     @Override protected void onDraw(Canvas c) {
-        float w = getWidth(), m = 11 * dp, y = 40 * dp, x = m + value * (w - 2 * m);
+        float w = getWidth(), m = 11 * dp, y = compact ? 34 * dp : 40 * dp, x = m + value * (w - 2 * m);
+        float top = compact ? 15 * dp : 17 * dp, r = compact ? 9 * dp : 10 * dp;
         p.setTextSize(13 * getResources().getDisplayMetrics().scaledDensity);
         p.setColor(Ui.MUTED);
         p.setTextAlign(Paint.Align.LEFT);
-        c.drawText(label, 0, 17 * dp, p);
+        c.drawText(label, 0, top, p);
         p.setColor(Ui.TEXT);
         p.setTextAlign(Paint.Align.RIGHT);
-        c.drawText(format.apply(value), w, 17 * dp, p);
+        c.drawText(format.apply(value), w, top, p);
         p.setStrokeCap(Paint.Cap.ROUND);
         p.setStrokeWidth(4 * dp);
         p.setColor(Ui.LINE);
@@ -51,7 +54,7 @@ final class SliderView extends View {
         p.setColor(Ui.ACCENT);
         c.drawLine(m, y, x, y, p);
         p.setColor(Ui.TEXT);
-        c.drawCircle(x, y, 10 * dp, p);
+        c.drawCircle(x, y, r, p);
     }
 
     @Override public boolean onTouchEvent(MotionEvent e) {

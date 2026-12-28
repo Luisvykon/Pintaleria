@@ -29,7 +29,7 @@ import java.util.concurrent.Executors;
 
 /** Un dibujo: tamaño, papel y capas. La capa 0 es la de más abajo. */
 final class Doc {
-    static final int MAX_LAYERS = 8;
+    static final int MAX_LAYERS = 12;
     static final ExecutorService IO = Executors.newSingleThreadExecutor();
 
     final File dir;
@@ -39,6 +39,10 @@ final class Doc {
     final List<Layer> layers = new ArrayList<>();
     int active = 0;
     private int nextId = 1;
+    /** Zona seleccionada (opaca = dentro) o null. Nunca se modifica: cada cambio crea otra. */
+    Bitmap selection;
+    static Bitmap clipboard;
+    private int frames = -1;
     final History history = new History();
 
     private Doc(File dir, int w, int h, String title) { this.dir = dir; this.w = w; this.h = h; this.title = title; }
@@ -76,9 +80,14 @@ final class Doc {
 
     /** Guarda la zona actual de una capa; llamar antes de modificarla. */
     void recordRegion(Layer layer, Rect area) {
+        recordRegion(layer, area, layer.bmp);
+    }
+
+    /** Igual, pero el estado anterior viene de una copia porque la capa ya cambió. */
+    void recordRegion(Layer layer, Rect area, Bitmap before) {
         final Rect r = new Rect(area);
         if (!r.intersect(0, 0, w, h)) return;
-        final Bitmap[] other = {copy(layer.bmp, r)};
+        final Bitmap[] other = {copy(before, r)};
         layer.savedFile = null;
         history.push(new History.Step() {
             void swap() {
@@ -135,7 +144,7 @@ final class Doc {
     boolean duplicateActive() {
         Layer s = activeLayer();
         Layer n = new Layer(nextId++, s.name + " copia", s.bmp.copy(Bitmap.Config.ARGB_8888, true));
-        n.alpha = s.alpha; n.mode = s.mode;
+        n.alpha = s.alpha; n.mode = s.mode; n.clip = s.clip; n.alphaLock = s.alphaLock;
         return addLayer(n);
     }
 
@@ -153,10 +162,13 @@ final class Doc {
         Paint p = new Paint();
         p.setAlpha(low.alpha);
         if (low.visible) c.drawBitmap(low.bmp, 0, 0, p);
-        p.setAlpha(top.alpha);
-        p.setBlendMode(Layer.MODES[top.mode]);
-        if (top.visible) c.drawBitmap(top.bmp, 0, 0, p);
-        m.mode = low.mode;
+        if (top.visible) {
+            c.saveLayer(0, 0, w, h, paintOf(top));
+            c.drawBitmap(top.bmp, 0, 0, null);
+            if (top.clip && !low.clip) c.drawBitmap(low.bmp, 0, 0, inside());
+            c.restore();
+        }
+        m.mode = low.mode; m.clip = low.clip; m.alphaLock = low.alphaLock;
         structural(4L * w * h, () -> { layers.remove(active); active--; layers.set(active, m); });
         return true;
     }
@@ -172,13 +184,127 @@ final class Doc {
 
     void drawTo(Canvas c, boolean withPaper) {
         if (withPaper) { Paint bg = new Paint(); bg.setColor(paper); c.drawRect(0, 0, w, h, bg); }
+        render(c, null, null);
+    }
+
+    interface Painter { void paint(Canvas c); }
+
+    private Paint paintOf(Layer l) {
         Paint p = new Paint(Paint.FILTER_BITMAP_FLAG);
-        for (Layer l : layers) {
-            if (!l.visible) continue;
-            p.setAlpha(l.alpha);
-            p.setBlendMode(Layer.MODES[l.mode]);
-            c.drawBitmap(l.bmp, 0, 0, p);
+        p.setAlpha(l.alpha);
+        p.setBlendMode(Layer.MODES[l.mode]);
+        return p;
+    }
+
+    static Paint inside() {
+        Paint p = new Paint(Paint.FILTER_BITMAP_FLAG);
+        p.setBlendMode(BlendMode.DST_IN);
+        return p;
+    }
+
+    static Paint outside() {
+        Paint p = new Paint(Paint.FILTER_BITMAP_FLAG);
+        p.setBlendMode(BlendMode.DST_OUT);
+        return p;
+    }
+
+    /** Dibuja las capas en orden. La capa special se pinta con painter (trazo en curso, movimiento o filtro). */
+    void render(Canvas c, Layer special, Painter painter) {
+        for (int i = 0; i < layers.size(); ) {
+            Layer base = layers.get(i++);
+            int end = i;
+            while (end < layers.size() && layers.get(end).clip) end++;
+            boolean clips = false;
+            for (int k = i; k < end; k++) clips |= layers.get(k).visible;
+            if (base.visible) {
+                if (!clips && base != special) c.drawBitmap(base.bmp, 0, 0, paintOf(base));
+                else {
+                    c.saveLayer(0, 0, w, h, paintOf(base));
+                    content(c, base, special, painter);
+                    for (int k = i; k < end && clips; k++) {
+                        Layer l = layers.get(k);
+                        if (!l.visible) continue;
+                        c.saveLayer(0, 0, w, h, paintOf(l));
+                        content(c, l, special, painter);
+                        c.saveLayer(0, 0, w, h, inside());
+                        content(c, base, special, painter);
+                        c.restore();
+                        c.restore();
+                    }
+                    c.restore();
+                }
+            }
+            i = end;
         }
+    }
+
+    private static final Paint SMOOTH = new Paint(Paint.FILTER_BITMAP_FLAG);
+
+    private void content(Canvas c, Layer l, Layer special, Painter painter) {
+        if (l == special) painter.paint(c); else c.drawBitmap(l.bmp, 0, 0, SMOOTH);
+    }
+
+    // ---------- selección ----------
+
+    void select(Bitmap next) {
+        final Bitmap old = selection;
+        if (old == next) return;
+        selection = next;
+        history.push(() -> selection = old, () -> selection = next, 4L * w * h);
+    }
+
+    /** Después de cambiar una zona completa, devuelve lo que estaba fuera de la selección. */
+    void keepOutside(Layer l, Bitmap before, Rect r) {
+        if (selection == null) return;
+        Canvas c = new Canvas(l.bmp);
+        c.clipRect(r);
+        c.drawBitmap(selection, 0, 0, inside());
+        Paint plus = new Paint();
+        plus.setBlendMode(BlendMode.PLUS);
+        c.saveLayer(0, 0, w, h, plus);
+        c.drawBitmap(before, 0, 0, null);
+        c.drawBitmap(selection, 0, 0, outside());
+        c.restore();
+    }
+
+    Bitmap cutOut(Bitmap src, boolean in) {
+        Bitmap b = blank(w, h);
+        Canvas c = new Canvas(b);
+        c.drawBitmap(src, 0, 0, null);
+        if (selection != null) c.drawBitmap(selection, 0, 0, in ? inside() : outside());
+        return b;
+    }
+
+    // ---------- grabación del proceso ----------
+
+    static final int MAX_FRAMES = 800;
+
+    /** Toma un cuadro para el video; el archivo se escribe en segundo plano. */
+    void captureFrame() {
+        float k = Math.min(1, 1280f / Math.max(w, h));
+        final Bitmap b;
+        try {
+            b = Bitmap.createBitmap(Math.round(w * k), Math.round(h * k), Bitmap.Config.ARGB_8888);
+            Canvas c = new Canvas(b);
+            c.scale(k, k);
+            drawTo(c, true);
+        } catch (OutOfMemoryError e) { return; }
+        IO.execute(() -> {
+            File[] all = frameFiles(dir);
+            if (frames < 0) frames = all.length == 0 ? 0 : Integer.parseInt(all[all.length - 1].getName().substring(7, 14)) + 1;
+            // al llegar al tope se conserva uno de cada dos: el video sigue cubriendo todo el proceso
+            if (all.length >= MAX_FRAMES) for (int i = 1; i < all.length; i += 2) all[i].delete();
+            File f = new File(dir, String.format(java.util.Locale.ROOT, "cuadro_%07d.jpg", frames++));
+            try (OutputStream o = new FileOutputStream(f)) { b.compress(Bitmap.CompressFormat.JPEG, 82, o); }
+            catch (IOException e) { f.delete(); }
+        });
+    }
+
+    static File[] frameFiles(File dir) {
+        File[] a = dir.listFiles((d, n) -> n.startsWith("cuadro_") && n.endsWith(".jpg"));
+        if (a == null) return new File[0];
+        java.util.Arrays.sort(a);
+        return a;
     }
 
     Bitmap flatten() {
@@ -222,7 +348,8 @@ final class Doc {
                 }
                 keep.add(l.savedFile);
                 arr.put(new JSONObject().put("id", l.id).put("nombre", l.name).put("archivo", l.savedFile)
-                        .put("visible", l.visible).put("bloqueada", l.locked).put("alfa", l.alpha).put("modo", l.mode));
+                        .put("visible", l.visible).put("bloqueada", l.locked).put("alfa", l.alpha).put("modo", l.mode)
+                        .put("recorte", l.clip).put("protegida", l.alphaLock));
             }
             meta.put("ancho", w).put("alto", h).put("titulo", title).put("papel", paper)
                     .put("activa", active).put("siguiente", nextId).put("capas", arr);
@@ -299,7 +426,9 @@ final class Doc {
             l.visible = o.getBoolean("visible");
             l.locked = o.getBoolean("bloqueada");
             l.alpha = o.getInt("alfa");
-            l.mode = o.getInt("modo");
+            l.mode = Math.min(o.getInt("modo"), Layer.MODES.length - 1);
+            l.clip = o.optBoolean("recorte");
+            l.alphaLock = o.optBoolean("protegida");
             d.layers.add(l);
         }
         d.active = Math.max(0, Math.min(m.getInt("activa"), d.layers.size() - 1));

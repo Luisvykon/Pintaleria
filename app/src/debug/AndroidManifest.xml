@@ -1,0 +1,3 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <instrumentation android:name="net.pintaleria.app.Gestos" android:targetPackage="net.pintaleria.app"/>
+</manifest>
