@@ -1,0 +1,20 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'net.pintaleria.app'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'net.pintaleria.app'
+        minSdk 29
+        targetSdk 35
+        versionCode 1
+        versionName '1.0'
+    }
+    // La llave no se publica: sin ella, el APK de release sale sin firmar.
+    def llave = file('../firma/pintaleria.p12')
+    if (llave.exists()) {
+        signingConfigs { fija { storeFile llave; storePassword System.getenv('CLAVE_FIRMA'); keyAlias 'pintaleria'; keyPassword System.getenv('CLAVE_FIRMA') } }
+        buildTypes { release { signingConfig signingConfigs.fija } }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    lint { abortOnError false }
+}
