@@ -1,0 +1,2 @@
+desenfoque completo: 156 ms
+893 comprobaciones correctas; relleno de lienzo completo: 30 ms

@@ -1,0 +1,273 @@
+Performing Streamed Install
+Success
+Starting: Intent { cmp=net.pintaleria.app/.GalleryActivity }
+Status: ok
+LaunchState: COLD
+Activity: net.pintaleria.app/.GalleryActivity
+TotalTime: 2449
+WaitTime: 2557
+Complete
+
+BIEN  tocar «Nuevo dibujo»
+BIEN  tocar «Horizontal»
+lienzo [120, 112, 2560, 1488]
+BIEN  tocar «Pincel»
+BIEN  grupo Básicos
+BIEN  pincel Lápiz
+BIEN  tocar «Color»
+BIEN  tocar «Color #1D2A44»
+BIEN  tocar «Pincel»
+BIEN  grupo Básicos
+BIEN  pincel Lápiz
+BIEN  Lápiz deja trazo (323)
+BIEN  tocar «Pincel»
+BIEN  grupo Básicos
+BIEN  pincel Tinta
+BIEN  tocar «Color»
+BIEN  tocar «Color #C62839»
+BIEN  Tinta deja trazo (91)
+BIEN  tocar «Pincel»
+BIEN  grupo Básicos
+BIEN  pincel Pincel
+BIEN  tocar «Color»
+BIEN  tocar «Color #2F7FD6»
+BIEN  Pincel deja trazo (267)
+BIEN  tocar «Pincel»
+BIEN  grupo Básicos
+BIEN  pincel Acuarela
+BIEN  tocar «Color»
+BIEN  tocar «Color #3A8F5C»
+BIEN  Acuarela deja trazo (592)
+BIEN  tocar «Pincel»
+BIEN  grupo Básicos
+BIEN  pincel Marcador
+BIEN  tocar «Color»
+BIEN  tocar «Color #FFA62B»
+BIEN  Marcador deja trazo (259)
+BIEN  tocar «Pincel»
+BIEN  grupo Básicos
+BIEN  pincel Crayón
+BIEN  tocar «Color»
+BIEN  tocar «Color #6B3FA0»
+BIEN  Crayón deja trazo (138)
+BIEN  tocar «Pincel»
+BIEN  grupo Básicos
+BIEN  pincel Aerógrafo
+BIEN  tocar «Color»
+BIEN  tocar «Color #E26FB0»
+BIEN  Aerógrafo deja trazo (824)
+BIEN  tocar «Seleccionar»
+BIEN  tocar «Quitar selección»
+BIEN  tocar «Borrar lo seleccionado»
+BIEN  tocar «Pincel»
+BIEN  tocar «Pincel»
+BIEN  grupo Plumas
+BIEN  pincel Plumilla
+BIEN  tocar «Color»
+BIEN  tocar «Color #1D2A44»
+BIEN  Plumilla deja trazo (145)
+BIEN  tocar «Pincel»
+BIEN  grupo Plumas
+BIEN  pincel Punta fina
+BIEN  Punta fina deja trazo (40)
+BIEN  tocar «Pincel»
+BIEN  grupo Plumas
+BIEN  pincel Caligrafía
+BIEN  Caligrafía deja trazo (197)
+BIEN  tocar «Pincel»
+BIEN  grupo Plumas
+BIEN  pincel Tinta seca
+BIEN  Tinta seca deja trazo (199)
+BIEN  tocar «Pincel»
+BIEN  grupo Plumas
+BIEN  pincel Rotulador
+BIEN  Rotulador deja trazo (144)
+BIEN  tocar «Seleccionar»
+BIEN  tocar «Quitar selección»
+BIEN  tocar «Borrar lo seleccionado»
+BIEN  tocar «Pincel»
+BIEN  tocar «Pincel»
+BIEN  grupo Pinceles
+BIEN  pincel Óleo
+BIEN  tocar «Color»
+BIEN  tocar «Color #C62839»
+BIEN  Óleo deja trazo (467)
+BIEN  tocar «Pincel»
+BIEN  grupo Pinceles
+BIEN  pincel Pincel plano
+BIEN  Pincel plano deja trazo (402)
+BIEN  tocar «Pincel»
+BIEN  grupo Pinceles
+BIEN  pincel Gouache
+BIEN  tocar «Color»
+BIEN  tocar «Color #2F7FD6»
+BIEN  Gouache deja trazo (344)
+BIEN  tocar «Pincel»
+BIEN  grupo Pinceles
+BIEN  pincel Acuarela húmeda
+BIEN  Acuarela húmeda deja trazo (560)
+BIEN  tocar «Pincel»
+BIEN  grupo Pinceles
+BIEN  pincel Abanico
+BIEN  tocar «Color»
+BIEN  tocar «Color #7A4A2B»
+BIEN  Abanico deja trazo (481)
+BIEN  tocar «Seleccionar»
+BIEN  tocar «Quitar selección»
+BIEN  tocar «Borrar lo seleccionado»
+BIEN  tocar «Pincel»
+BIEN  tocar «Pincel»
+BIEN  grupo Efectos
+BIEN  pincel Estrellas
+BIEN  tocar «Color»
+BIEN  tocar «Color #FFA62B»
+BIEN  Estrellas deja trazo (423)
+BIEN  tocar «Pincel»
+BIEN  grupo Efectos
+BIEN  pincel Corazones
+BIEN  tocar «Color»
+BIEN  tocar «Color #C62839»
+BIEN  Corazones deja trazo (123)
+BIEN  tocar «Pincel»
+BIEN  grupo Efectos
+BIEN  pincel Hojas
+BIEN  tocar «Color»
+BIEN  tocar «Color #3A8F5C»
+BIEN  Hojas deja trazo (81)
+BIEN  tocar «Pincel»
+BIEN  grupo Efectos
+BIEN  pincel Flores
+BIEN  tocar «Color»
+BIEN  tocar «Color #E26FB0»
+BIEN  Flores deja trazo (99)
+BIEN  tocar «Pincel»
+BIEN  grupo Efectos
+BIEN  pincel Burbujas
+BIEN  tocar «Color»
+BIEN  tocar «Color #2F7FD6»
+BIEN  Burbujas deja trazo (44)
+BIEN  tocar «Pincel»
+BIEN  grupo Efectos
+BIEN  pincel Pasto
+BIEN  tocar «Color»
+BIEN  tocar «Color #3A8F5C»
+BIEN  Pasto deja trazo (351)
+BIEN  tocar «Pincel»
+BIEN  grupo Efectos
+BIEN  pincel Copos
+BIEN  tocar «Color»
+BIEN  tocar «Color #4CC3C7»
+BIEN  Copos deja trazo (68)
+BIEN  tocar «Pincel»
+BIEN  grupo Efectos
+BIEN  pincel Confeti
+BIEN  tocar «Color»
+BIEN  tocar «Color #C62839»
+BIEN  Confeti deja trazo (384)
+BIEN  tocar «Seleccionar»
+BIEN  tocar «Quitar selección»
+BIEN  tocar «Borrar lo seleccionado»
+BIEN  tocar «Pincel»
+BIEN  tocar «Pincel»
+BIEN  grupo Tramas
+BIEN  pincel Trama de puntos
+BIEN  tocar «Color»
+BIEN  tocar «Color #1D2A44»
+BIEN  Trama de puntos deja trazo (322)
+BIEN  tocar «Pincel»
+BIEN  grupo Tramas
+BIEN  pincel Trama de líneas
+BIEN  Trama de líneas deja trazo (341)
+BIEN  tocar «Pincel»
+BIEN  grupo Tramas
+BIEN  pincel Trama cruzada
+BIEN  Trama cruzada deja trazo (402)
+BIEN  sigue abierta tras dibujar
+BIEN  tocar «Deshacer»
+BIEN  tocar «Deshacer»
+BIEN  tocar «Rehacer»
+BIEN  tocar «Rehacer»
+BIEN  tocar «Seleccionar»
+BIEN  tocar «Borrar lo seleccionado»
+BIEN  tocar «Pincel»
+BIEN  tocar «Pincel»
+BIEN  grupo Básicos
+BIEN  pincel Marcador
+BIEN  tocar «Color»
+BIEN  tocar «Color #C62839»
+BIEN  tocar «Rectángulo»
+BIEN  tocar «Rellenar»
+BIEN  tocar «Dedo»
+BIEN  tocar «Desenfocar»
+BIEN  tocar «Seleccionar»
+BIEN  tocar «Rellenar»
+BIEN  tocar «Mover capa»
+BIEN  tocar «Perspectiva»
+BIEN  tocar «Girar 90 grados»
+BIEN  tocar «Voltear a lo ancho»
+BIEN  tocar «Listo»
+BIEN  tocar «Seleccionar»
+BIEN  tocar «Quitar selección»
+BIEN  tocar «Capas»
+BIEN  tocar «Agregar capa»
+BIEN  tocar «Recortar a la de abajo»
+BIEN  tocar «Capas»
+BIEN  tocar «Pincel»
+BIEN  tocar «Pincel»
+BIEN  grupo Tramas
+BIEN  pincel Trama de puntos
+BIEN  tocar «Color»
+BIEN  tocar «Color #FFD84D»
+BIEN  tocar «Texto»
+BIEN  tocar «Agregar»
+BIEN  tocar «Listo»
+BIEN  tocar «Filtros»
+BIEN  tocar «Tono, saturación»
+BIEN  control del filtro
+BIEN  tocar «Aplicar»
+BIEN  sigue abierta tras filtrar
+BIEN  tocar «Simetría»
+BIEN  tocar «Mandala»
+BIEN  tocar «Pincel»
+BIEN  grupo Plumas
+BIEN  pincel Plumilla
+BIEN  tocar «Color»
+BIEN  tocar «Color #6B3FA0»
+BIEN  tocar «Simetría»
+BIEN  tocar «Sin simetría»
+BIEN  tocar «Regla»
+BIEN  tocar «Regla recta»
+BIEN  tocar «Regla»
+BIEN  tocar «Líneas hacia»
+BIEN  tocar «Regla»
+BIEN  tocar «Sin regla»
+BIEN  tocar «Ver en espejo»
+BIEN  tocar «Ver en espejo»
+BIEN  tocar «Guardar o compartir»
+BIEN  tocar «Crear video»
+BIEN  tocar «15 segundos»
+total 1884
+-rwxrwx--- 1 u0_a187 media_rw 1917881 2026-12-28 20:41 Proceso de Dibujo 28 dic 2026.mp4
+BIEN  video del proceso
+BIEN  tocar «Guardar o compartir»
+BIEN  tocar «Guardar imagen»
+BIEN  imagen en la Galería
+BIEN  tocar «Volver a mis dibujos»
+BIEN  tocar «Dibujo»
+BIEN  tocar «Volver a mis dibujos»
+BIEN  tocar «Lámina para colorear»
+BIEN  tocar «Mariposa»
+BIEN  tocar «Rellenar»
+BIEN  sigue abierta al girar
+BIEN  la presión cambia el grosor: 19 a 57 px
+BIEN  la inclinación sombrea: 11 a 59 px
+BIEN  el botón del S Pen borra: 57 a 0
+BIEN  toque de dos dedos deshace
+BIEN  toque de tres dedos rehace
+BIEN  dos dedos acercan: ×1.7499983
+BIEN  dos dedos giran el lienzo: 30°
+BIEN  con el lienzo girado el trazo cae bajo la punta
+BIEN  dejar quieta la punta toma el color: ff6b3fa0
+BIEN  sin cierres inesperados
+
+fallas: 0
